@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b0e14">
+    <title>Rotación | Tienda de VALORANT</title>
+    <link rel="preload" href="/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/ui.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <header class="top">
+      <div class="page top-inner">
+        <div class="top-navigation">
+          <div class="brand">
+            <span class="brand-mark" aria-hidden="true"></span>
+            <p class="brand-name">Rotación</p>
+          </div>
+          <nav aria-label="Navegación principal" class="navigation-links">
+            <a href="#tienda" aria-current="page">Tienda</a>
+            <a href="#skins">Skins</a>
+            <a href="#avisos">Avisos</a>
+            <a href="#cuentas">Cuentas</a>
+          </nav>
+        </div>
+
+        <form id="connection" action="/api/tienda" method="post" aria-label="Consultar tu cuenta de Riot">
+          <div class="connection-actions">
+            <div class="shop-field" id="shop-account-field" hidden>
+              <label for="shop-account">Cuenta</label>
+              <select id="shop-account" name="accountId"></select>
+            </div>
+            <button type="submit" id="sync" aria-describedby="connection-tip" hidden>Actualizar tienda</button>
+            <a id="shop-sign-in" class="subtle-button" href="#cuentas">Iniciar sesión</a>
+          </div>
+          <p id="feedback" class="feedback" role="status" aria-atomic="true"></p>
+        </form>
+      </div>
+    </header>
+
+    <main id="contenido" tabindex="-1">
+      <div id="tienda" tabindex="-1">
+      <h1 class="visually-hidden">Tienda de VALORANT</h1>
+      <section id="featured" class="featured" aria-labelledby="featured-heading" hidden>
+        <h2 id="featured-heading" class="visually-hidden">Lotes destacados</h2>
+        <div id="bundles" class="bundles"></div>
+        <div id="bundle-choices" class="page bundle-choices" role="group" aria-label="Elegir lote destacado" hidden></div>
+        <p id="bundles-empty" class="page empty" hidden></p>
+      </section>
+
+      <section class="page shop" aria-labelledby="offers-heading">
+        <div class="shop-bar">
+          <h2 id="offers-heading">Ofertas diarias</h2>
+          <div class="shop-meta">
+            <span id="source" class="source" hidden></span>
+            <div class="rotation-time">
+              <span id="clock-label">Renovación</span>
+              <span id="countdown" class="countdown" role="timer" aria-labelledby="clock-label" aria-describedby="reset-at">—</span>
+            </div>
+            <p id="reset-at" class="visually-hidden"></p>
+          </div>
+        </div>
+        <ul id="offers" class="offers" role="list" aria-labelledby="offers-heading"></ul>
+        <p id="empty" class="empty" role="status">Cargando tu tienda…</p>
+      </section>
+      </div>
+
+      <section id="skins" class="page section-page" tabindex="-1" aria-labelledby="skins-heading" hidden>
+        <header class="section-heading">
+          <a id="back-to-packs" href="#skins" hidden>‹ Volver a packs</a>
+          <h1 id="skins-heading">Skins / Packs</h1>
+          <p id="skins-description"></p>
+        </header>
+        <div class="catalog-tools">
+          <nav aria-label="Filtrar catálogo" class="catalog-nav">
+            <a id="all-packs-link" class="subtle-button" href="#skins">Todos los packs</a>
+            <a id="favorite-skins-link" class="subtle-button" href="#skins/favoritos">Favoritos</a>
+          </nav>
+          <label id="pack-search-field">Buscar pack <input type="search" id="pack-search" placeholder="Prime, Reaver, Oni…"></label>
+        </div>
+        <ul id="skin-cards" role="list" class="skin-cards"></ul>
+        <p id="skin-state" class="empty" role="status" hidden></p>
+        <button id="retry-catalog" class="subtle-button" type="button" hidden>Volver a cargar</button>
+        <button id="more-packs" class="subtle-button" type="button" hidden>Ver más packs</button>
+      </section>
+
+      <section id="avisos" class="page section-page" tabindex="-1" aria-labelledby="alerts-heading" hidden>
+        <header class="section-heading"><h1 id="alerts-heading">Avisos de favoritos</h1></header>
+        <div class="alerts-layout">
+          <section class="account-form" aria-labelledby="recipient-heading">
+            <h2 id="recipient-heading">Destinatario</h2>
+            <p id="alert-account"></p>
+            <p id="alert-recipient"></p>
+            <div class="account-actions">
+              <a class="subtle-button" href="#cuentas">Gestionar destinatarios</a>
+              <button id="mail-test" class="subtle-button" type="button" disabled>Enviar correo de prueba</button>
+            </div>
+            <p id="mail-test-state" class="feedback" role="status" aria-atomic="true"></p>
+          </section>
+          <form id="mail-form" class="account-form" method="post" action="/api/correo" aria-labelledby="mail-heading">
+            <h2 id="mail-heading">Buzón de salida (SMTP)</h2>
+            <p class="muted">Usa aquí el buzón de Umbrel que enviará los avisos a cada perfil.</p>
+            <div><label for="mail-host">Servidor SMTP</label><input id="mail-host" name="host" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="253" required></div>
+            <div class="mail-connection">
+              <div><label for="mail-security">Cifrado</label><select id="mail-security" name="security"><option value="starttls">STARTTLS</option><option value="tls">TLS directo</option></select></div>
+              <div><label for="mail-port">Puerto</label><input id="mail-port" name="port" type="text" inputmode="numeric" pattern="[0-9]{1,5}" value="587" required></div>
+            </div>
+            <div><label for="mail-user">Usuario SMTP</label><input id="mail-user" name="user" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required></div>
+            <div><label for="mail-from">Correo remitente</label><input id="mail-from" name="from" type="email" autocomplete="email" maxlength="254" required></div>
+            <div><label for="mail-password">Contraseña de aplicación</label><input id="mail-password" name="password" type="password" autocomplete="current-password" maxlength="256" aria-describedby="mail-password-help" required><p id="mail-password-help" class="muted"></p></div>
+            <div class="check-field"><input id="mail-enabled" name="enabled" type="checkbox"><label for="mail-enabled">Enviar avisos automáticos de favoritas</label></div>
+            <div class="account-actions"><button class="primary-button" type="submit">Guardar configuración</button></div>
+            <p id="mail-state" class="feedback" role="status" aria-atomic="true">Cargando configuración…</p>
+          </form>
+        </div>
+      </section>
+
+      <section id="cuentas" class="page section-page accounts" aria-labelledby="accounts-heading" tabindex="-1" hidden>
+        <header class="section-heading"><h1 id="accounts-heading">Cuentas</h1></header>
+        <div class="accounts-layout">
+          <section id="riot-client" class="account-form sign-in" aria-labelledby="sign-in-heading">
+            <h2 id="sign-in-heading">Iniciar sesión con Riot</h2>
+            <p class="muted">Usa el inicio de sesión de Riot Client. Para cambiar de cuenta, hazlo allí y vuelve a Rotación.</p>
+            <div class="account-actions">
+              <button id="riot-open" class="primary-button" type="button">Abrir Riot Client</button>
+              <button id="riot-detect" class="subtle-button" type="button">Detectar sesión</button>
+              <button id="riot-continue" class="subtle-button" type="button" hidden>Ver mi tienda</button>
+            </div>
+            <p id="riot-state" class="feedback" role="status" aria-atomic="true"></p>
+          </section>
+          <form id="account-form" class="account-form" method="post" action="/api/cuentas" aria-labelledby="account-form-heading" hidden>
+            <h2 id="account-form-heading">Configurar perfil</h2>
+            <div>
+              <label for="account-alias">Nombre del perfil</label>
+              <input id="account-alias" name="alias" type="text" autocomplete="nickname" maxlength="40" required>
+            </div>
+            <div>
+              <label for="account-email">Correo para avisos <span>(opcional)</span></label>
+              <input id="account-email" name="email" type="email" autocomplete="email" maxlength="254" aria-describedby="email-help">
+              <p id="email-help" class="muted">Esta dirección recibe los avisos de tus skins favoritas.</p>
+            </div>
+            <div class="account-actions">
+              <button id="save-account" type="submit">Vincular cuenta</button>
+              <button id="cancel-edit" class="subtle-button" type="button">Cancelar</button>
+            </div>
+            <p id="account-feedback" class="feedback" role="status" aria-atomic="true"></p>
+          </form>
+          <form id="cookie-form" class="account-form" method="post" action="/api/cuentas" aria-labelledby="cookie-heading">
+            <h2 id="cookie-heading">Conectar sin Riot Client</h2>
+            <p class="muted">Guarda la sesión web de Riot para que Rotación consulte la tienda y envíe avisos con el PC apagado.</p>
+            <ol class="steps">
+              <li><a href="https://auth.riotgames.com/authorize?redirect_uri=https%3A%2F%2Fplayvalorant.com%2Fopt_in&amp;client_id=play-valorant-web-prod&amp;response_type=token%20id_token&amp;nonce=1&amp;scope=account%20openid" target="_blank" rel="noreferrer noopener">Abre el inicio de sesión de Riot</a> y entra con <strong>Mantener sesión iniciada</strong> marcado.</li>
+              <li>En esa pestaña, abre <code>auth.riotgames.com/userinfo</code>, pulsa F12 y ve a <strong>Aplicación › Cookies › auth.riotgames.com</strong>.</li>
+              <li>Copia el valor de <code>ssid</code> y pégalo aquí.</li>
+            </ol>
+            <div>
+              <label for="cookie-account">Perfil</label>
+              <select id="cookie-account" name="accountId"><option value="">Perfil nuevo</option></select>
+            </div>
+            <div id="cookie-new-fields" class="account-form-fields">
+              <div><label for="cookie-alias">Nombre del perfil</label><input id="cookie-alias" name="alias" type="text" autocomplete="nickname" maxlength="40" required></div>
+              <div><label for="cookie-email">Correo para avisos <span>(opcional)</span></label><input id="cookie-email" name="email" type="email" autocomplete="email" maxlength="254"></div>
+            </div>
+            <div>
+              <label for="cookie-value">Cookie <code>ssid</code></label>
+              <textarea id="cookie-value" name="cookie" rows="3" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="12000" aria-describedby="cookie-help" required></textarea>
+              <p id="cookie-help" class="muted">Da acceso a tu cuenta de Riot: no la compartas. Rotación la guarda cifrada en el servidor y no vuelve a mostrarla. Caduca a las pocas semanas; si ocurre, te avisamos por correo.</p>
+            </div>
+            <div class="account-actions"><button class="primary-button" type="submit">Conectar sesión</button></div>
+            <p id="cookie-feedback" class="feedback" role="status" aria-atomic="true"></p>
+          </form>
+          <section class="linked-accounts" aria-labelledby="linked-heading">
+            <h2 id="linked-heading">Perfiles guardados</h2>
+            <ul id="account-list" class="account-list" role="list"></ul>
+            <p id="accounts-empty" class="empty">Cargando cuentas…</p>
+          </section>
+        </div>
+      </section>
+
+      <template id="account-template">
+        <li class="account-row">
+          <div class="account-summary">
+            <h3></h3>
+            <p class="account-recipient"></p>
+            <p class="account-last-check"></p>
+            <p class="account-session"></p>
+          </div>
+          <div class="account-actions">
+            <button type="button" class="subtle-button open-account-shop">Ver tienda</button>
+            <button type="button" class="subtle-button edit-account">Editar</button>
+            <button type="button" class="subtle-button forget-session" hidden>Quitar sesión</button>
+          </div>
+        </li>
+      </template>
+
+      <template id="offer-template">
+        <li class="offer">
+          <div class="art" aria-hidden="true"><img alt="" decoding="async" width="600" height="180"></div>
+          <div class="offer-info">
+            <h3></h3>
+            <p class="price"></p>
+          </div>
+        </li>
+      </template>
+
+      <template id="bundle-template">
+        <article class="bundle">
+          <img alt="" decoding="async" width="1200" height="500">
+          <div class="page bundle-details">
+            <p class="bundle-kicker" aria-hidden="true">Lote destacado</p>
+            <h3></h3>
+            <dl class="bundle-stats">
+              <div><dt>Precio del lote</dt><dd class="bundle-price"></dd></div>
+              <div><dt>Expira en</dt><dd class="bundle-time"></dd></div>
+            </dl>
+          </div>
+        </article>
+      </template>
+    </main>
+
+    <footer class="page footer">
+      <p id="connection-tip">Para consultar tu tienda, inicia sesión en Riot Client o conecta una sesión guardada en Cuentas.</p>
+      <p class="attribution">Visor independiente <span aria-hidden="true">/</span> <a href="https://valorant-api.com/">Catálogo de Valorant-API</a></p>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,221 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rotación — Rojo Táctico · Skins (Móvil)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FF4655',
+        'on-primary': '#0B0E14',
+        'primary-container': '#BD0C2D',
+        'on-primary-container': '#FFFFFF',
+        'secondary': '#CBD5E1',
+        'on-secondary': '#0B0E14',
+        'secondary-container': '#273042',
+        'on-secondary-container': '#F8FAFC',
+        'tertiary': '#38BDF8',
+        'on-tertiary': '#082F49',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'success': '#4ADE80',
+        'on-success': '#052E16',
+        'background': '#0B0E14',
+        'on-background': '#F8FAFC',
+        'surface': '#10131A',
+        'surface-dim': '#0B0E14',
+        'surface-bright': '#272A31',
+        'surface-container-lowest': '#0B0E14',
+        'surface-container-low': '#151922',
+        'surface-container': '#191C22',
+        'surface-container-high': '#1E2534',
+        'surface-container-highest': '#273042',
+        'on-surface': '#F8FAFC',
+        'surface-variant': '#2B1519',
+        'on-surface-variant': '#CBD5E1',
+        'outline': '#64748B',
+        'outline-variant': '#2D3548',
+        'scrim': '#0B0E14',
+      },
+      borderRadius: {
+        'none': '0px',
+        'xs': '2px',
+        'sm': '2px',
+        'DEFAULT': '2px',
+        'md': '4px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Barlow Condensed"', 'sans-serif'],
+        'headline': ['"Barlow Condensed"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['72px', { lineHeight: '68px', letterSpacing: '-1px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'headline-lg': ['36px', { lineHeight: '38px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-sm': ['22px', { lineHeight: '24px', letterSpacing: '0.4px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-lg': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'mono-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-background text-on-background font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[884px] flex flex-col bg-background" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Barra mínima móvil -->
+    <header class="w-full px-4 py-3 flex flex-col gap-3 border-b border-outline-variant bg-surface-dim">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-1.5 h-5 bg-primary -skew-x-12 inline-block" aria-hidden="true"></span>
+          <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface uppercase tracking-wider">ROTACIÓN</span>
+        </div>
+
+        <nav aria-label="Navegación principal" class="flex items-center gap-4">
+          <a href="../rojo-tactico-tienda-movil/RojoTacticoTiendaMovil.html" class="border-b-2 border-transparent pb-0.5 text-on-surface-variant font-label text-label-sm">
+            <span data-design-text-token="label-sm">Tienda</span>
+          </a>
+          <a href="../rojo-tactico-skins-movil/RojoTacticoSkinsMovil.html" aria-current="page" class="border-b-2 border-primary pb-0.5 text-on-surface font-label text-label-sm">
+            <span data-design-text-token="label-sm">Skins</span>
+          </a>
+          <a href="../rojo-tactico-avisos-movil/RojoTacticoAvisosMovil.html" aria-label="Avisos de favoritos" class="inline-flex items-center justify-center w-8 h-8 bg-surface-container border border-outline-variant text-on-surface-variant">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">notifications</span>
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="w-full px-4 py-5 flex-1 flex flex-col gap-4">
+      <div class="flex flex-col gap-1 border-b border-outline-variant pb-3">
+        <h1 data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile text-on-surface uppercase">Skins / Packs</h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Abre una colección para ver sus skins individuales.</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2" role="group" aria-label="Vista de catálogo">
+        <button id="view-packs" type="button" class="px-3 py-2 bg-primary text-on-primary font-label text-label-sm">
+          <span data-design-text-token="label-sm">Todos los packs</span>
+        </button>
+        <button id="view-favs" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-surface-container border border-outline-variant text-on-surface-variant font-label text-label-sm">
+          <span class="material-symbols-outlined text-title-md text-primary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">favorite</span>
+          <span data-design-text-token="label-sm">Favoritos</span>
+        </button>
+      </div>
+
+      <!-- Solo portadas y nombres de packs -->
+      <div id="packs-grid" class="flex flex-col gap-3">
+        <a href="../rojo-tactico-skins-prime-movil/RojoTacticoSkinsPrimeMovil.html" class="flex flex-col bg-surface-container border border-outline-variant hover:border-primary overflow-hidden">
+          <div class="w-full aspect-video bg-surface-container-lowest border-b border-outline-variant">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBMZgWQQnOJ121ttftDfGUUbYBKJYkBU61d5eZMLkByBHGT8JJwGUl9_9Lqu2rLswvJoaffX-Q1OxJCi7La2U3AIGNM86H4MhzjIzLa5MVsg3SMSw27xC2eaTiQrThT5R3A4pd5_hJeEme0Kf6lCMlkm3j4jAf5DUKYOUi9S-_iteA_qAO5YYVxr2VVDnatxvUnkeoffc57Kokpktpd4laKijH0QURBrw_wjIyi8waeMCMQREEPTKLqG0V_" alt="Colección Prime" class="w-full h-full object-cover">
+          </div>
+          <div class="p-3.5 flex items-center justify-between gap-2">
+            <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface uppercase">Prime</h2>
+            <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">arrow_forward</span>
+          </div>
+        </a>
+
+        <a href="../rojo-tactico-skins-prime-movil/RojoTacticoSkinsPrimeMovil.html" class="flex flex-col bg-surface-container border border-outline-variant hover:border-primary overflow-hidden">
+          <div class="w-full aspect-video bg-surface-container-lowest border-b border-outline-variant">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCJ_WzmwUkyRJ-dOOfodEFZzvoRUUxh_8G0NmUDhCydP2gbEIkCfT-zgEzVI3jH6_5hIyJP7hv1UXd6pW2MBLrqPBOQOa08z5bMtyZN3GvrkPnDJ6JUku3TIT40zZyMYtdMl0gZqFnFsA_PAytIqeAYxQCMGqT3DH1ubyQyW6Byq6mnFUshpQlK904Zg9YBrUKJy2rvpFdx2-ra4P0EKOmwmPiDN5MwPvoxUHQ7GoC0ol8mkiKYTKk-Lrc" alt="Colección Reaver" class="w-full h-full object-cover">
+          </div>
+          <div class="p-3.5 flex items-center justify-between gap-2">
+            <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface uppercase">Reaver</h2>
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">arrow_forward</span>
+          </div>
+        </a>
+
+        <a href="../rojo-tactico-skins-prime-movil/RojoTacticoSkinsPrimeMovil.html" class="flex flex-col bg-surface-container border border-outline-variant hover:border-primary overflow-hidden">
+          <div class="w-full aspect-video bg-surface-container-lowest border-b border-outline-variant">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAdhYmKW5RsvVjzo7Il_L4uCRh6IaYOEsMmk9swDIfZba51s7T-1TrE5vMs_Ys67jQWQB6KCz4VE7eM_mpzfZ7-8R_Dvgtq302LdMUFIIXx8pHERiETKJUoSCuqxV166kXgOrsOsiFpTHNn5DvXKNyeVPaozfNHGzQddWDmSQ3nZwiW7ZIG0bhcTkC8hJ8cQ5cAT0Z_GOHxQchYO7_Y49OVShpOQffnUy0uY1N_nGk2djQXOWYAUQ" alt="Colección Oni" class="w-full h-full object-cover">
+          </div>
+          <div class="p-3.5 flex items-center justify-between gap-2">
+            <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface uppercase">Oni</h2>
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">arrow_forward</span>
+          </div>
+        </a>
+      </div>
+
+      <div id="favs-grid" hidden class="grid grid-cols-2 gap-3">
+        <article class="flex flex-col justify-between bg-surface-container border border-primary overflow-hidden">
+          <div class="relative w-full aspect-video bg-surface-container-lowest border-b border-outline-variant">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBp01gWjIAAvDIXfDQfL1JKA3tt-sL74WSsQrFzOFa-xOIMFcES0jCgGJ-tVB-K2MKvMgQoYVh7TpO7Tq1tRRdCS0aDH8kvUJq_0Yy4-NoH53elcfxNMGBuW5uO1GDDIIv3_8X_lMr0pa80ZEViSlL4ViZ-FltXSlZmcu0Gov_s4TYB2amc0gZXMxqMwRP6oFxB2a52OasLvNfKPlgqLtwXVY9NnKHh-LUQtp14pEFvULCZjlZxI2zzPLs" alt="Vandal Prime" class="w-full h-full object-cover">
+            <span class="absolute top-1.5 right-1.5 w-7 h-7 inline-flex items-center justify-center bg-surface-dim/90 border border-primary text-primary">
+              <span class="material-symbols-outlined text-body-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">favorite</span>
+            </span>
+          </div>
+          <div class="p-2.5 flex flex-col gap-0.5">
+            <h3 data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Vandal Prime</h3>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary">Guardado</span>
+          </div>
+        </article>
+      </div>
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      var btnPacks = document.getElementById('view-packs');
+      var btnFavs = document.getElementById('view-favs');
+      var packsGrid = document.getElementById('packs-grid');
+      var favsGrid = document.getElementById('favs-grid');
+
+      btnPacks.addEventListener('click', function () {
+        packsGrid.removeAttribute('hidden');
+        favsGrid.setAttribute('hidden', '');
+        btnPacks.classList.add('bg-primary', 'text-on-primary');
+        btnPacks.classList.remove('bg-surface-container', 'text-on-surface-variant');
+        btnFavs.classList.remove('bg-primary', 'text-on-primary');
+        btnFavs.classList.add('bg-surface-container', 'text-on-surface-variant');
+      });
+
+      btnFavs.addEventListener('click', function () {
+        favsGrid.removeAttribute('hidden');
+        packsGrid.setAttribute('hidden', '');
+        btnFavs.classList.add('bg-primary', 'text-on-primary');
+        btnFavs.classList.remove('bg-surface-container', 'text-on-surface-variant');
+        btnPacks.classList.remove('bg-primary', 'text-on-primary');
+        btnPacks.classList.add('bg-surface-container', 'text-on-surface-variant');
+      });
+    })();
+  </script>
+
+
+</body></html>

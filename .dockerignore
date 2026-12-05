@@ -1,0 +1,9 @@
+node_modules
+.rotacion
+.git
+.github
+.claude
+test
+stitch-rojo-tactico
+*.log
+.env*
