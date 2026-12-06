@@ -19,6 +19,7 @@
     <link rel="stylesheet" href="/catalog.css">
     <link rel="stylesheet" href="/pass.css">
     <link rel="stylesheet" href="/skin-viewer.css">
+    <link rel="stylesheet" href="/qr-login.css">
     <script type="module" src="/app.js"></script>
     <script type="module" src="/ui.js"></script>
   </head>
@@ -246,12 +247,7 @@
           </form>
           <form id="cookie-form" class="account-form" method="post" action="/api/cuentas" aria-labelledby="cookie-heading">
             <h2 id="cookie-heading">Conectar sin Riot Client</h2>
-            <p class="muted">Guarda la sesión web de Riot para que Rotación consulte la tienda y envíe avisos con el PC apagado.</p>
-            <ol class="steps">
-              <li><a href="https://auth.riotgames.com/authorize?redirect_uri=https%3A%2F%2Fplayvalorant.com%2Fopt_in&amp;client_id=play-valorant-web-prod&amp;response_type=token%20id_token&amp;nonce=1&amp;scope=account%20openid" target="_blank" rel="noreferrer noopener">Abre el inicio de sesión de Riot</a> y entra con <strong>Mantener sesión iniciada</strong> marcado.</li>
-              <li>En esa pestaña, abre <code>auth.riotgames.com/userinfo</code>, pulsa F12 y ve a <strong>Aplicación › Cookies › auth.riotgames.com</strong>.</li>
-              <li>Copia el valor de <code>ssid</code> y pégalo aquí.</li>
-            </ol>
+            <p class="muted">Inicia sesión una vez con Riot Mobile y Rotación consultará la tienda y enviará avisos con el PC apagado.</p>
             <div>
               <label for="cookie-account">Perfil</label>
               <select id="cookie-account" name="accountId"><option value="">Perfil nuevo</option></select>
@@ -260,12 +256,23 @@
               <div><label for="cookie-alias">Nombre del perfil</label><input id="cookie-alias" name="alias" type="text" autocomplete="nickname" maxlength="40" required></div>
               <div><label for="cookie-email">Correo para avisos <span>(opcional)</span></label><input id="cookie-email" name="email" type="email" autocomplete="email" maxlength="254"></div>
             </div>
+            <div id="riot-login-actions" class="account-actions">
+              <button id="riot-login-open" class="primary-button" type="button">Entrar con Riot Mobile (QR)</button>
+            </div>
+            <details id="cookie-manual" class="cookie-manual">
+            <summary>Pegar la cookie a mano</summary>
+            <ol class="steps">
+              <li><a href="https://auth.riotgames.com/authorize?redirect_uri=https%3A%2F%2Fplayvalorant.com%2Fopt_in&amp;client_id=play-valorant-web-prod&amp;response_type=token%20id_token&amp;nonce=1&amp;scope=account%20openid" target="_blank" rel="noreferrer noopener">Abre el inicio de sesión de Riot</a> y entra con <strong>Mantener sesión iniciada</strong> marcado.</li>
+              <li>En esa pestaña, abre <code>auth.riotgames.com/userinfo</code>, pulsa F12 y ve a <strong>Aplicación › Cookies › auth.riotgames.com</strong>.</li>
+              <li>Copia el valor de <code>ssid</code> y pégalo aquí.</li>
+            </ol>
             <div>
               <label for="cookie-value">Cookie <code>ssid</code></label>
-              <textarea id="cookie-value" name="cookie" rows="3" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="12000" aria-describedby="cookie-help" required></textarea>
+              <textarea id="cookie-value" name="cookie" rows="3" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="12000" aria-describedby="cookie-help"></textarea>
               <p id="cookie-help" class="muted">Da acceso a tu cuenta de Riot: no la compartas. Rotación la guarda cifrada en el servidor y no vuelve a mostrarla. Caduca a las pocas semanas; si ocurre, te avisamos por correo.</p>
             </div>
             <div class="account-actions"><button class="primary-button" type="submit">Conectar sesión</button></div>
+            </details>
             <p id="cookie-feedback" class="feedback" role="status" aria-atomic="true"></p>
           </form>
           <section class="linked-accounts" aria-labelledby="linked-heading">
@@ -291,6 +298,24 @@
           </div>
         </li>
       </template>
+
+      <dialog id="qr-login" class="qr-login" aria-labelledby="qr-login-title">
+        <div class="qr-login-panel">
+          <header class="qr-login-head">
+            <h2 id="qr-login-title">Entra con Riot Mobile</h2>
+            <button id="qr-login-close" class="viewer-close" type="button" aria-label="Cerrar">✕</button>
+          </header>
+          <div id="qr-login-code" class="qr-login-code" role="img" aria-label="Código QR de inicio de sesión de Riot"></div>
+          <a id="qr-login-app" class="primary-button qr-login-app" href="#" rel="noreferrer noopener" hidden>Abrir en Riot Mobile</a>
+          <ol class="steps qr-login-steps">
+            <li>Abre <strong>Riot Mobile</strong> con tu cuenta.</li>
+            <li>Pulsa el botón del <strong>código QR</strong> y escanea este código.</li>
+            <li>Confirma el inicio de sesión: Rotación guardará la sesión sola.</li>
+          </ol>
+          <p id="qr-login-status" class="qr-login-status" role="status" aria-atomic="true"></p>
+          <button id="qr-login-again" class="subtle-button" type="button" hidden>Generar otro código</button>
+        </div>
+      </dialog>
 
       <dialog id="skin-viewer" class="skin-viewer" aria-labelledby="viewer-name">
         <div class="viewer-panel">

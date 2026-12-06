@@ -1,5 +1,8 @@
-// Form that links a Riot web session (the `ssid` cookie) to a new or existing
-// profile, so the server can read the shop without Riot Client.
+import { createQrLogin } from './qr-login.js';
+
+// Form that links a Riot web session to a new or existing profile, so the server
+// can read the shop without Riot Client: with a QR code approved in Riot Mobile
+// or, as a fallback, by pasting the `ssid` cookie.
 export function createSavedSessionForm({ send, onSaved }) {
   const form = document.getElementById('cookie-form');
   const profileSelect = document.getElementById('cookie-account');
@@ -9,7 +12,28 @@ export function createSavedSessionForm({ send, onSaved }) {
   const cookie = document.getElementById('cookie-value');
   const feedback = document.getElementById('cookie-feedback');
   const submit = form.querySelector('button[type="submit"]');
+  const signIn = document.getElementById('riot-login-open');
+  const qrLogin = createQrLogin({ send });
   let busy = false;
+
+  signIn.addEventListener('click', async () => {
+    if (busy) return;
+    const id = profileSelect.value;
+    if (!id && !alias.reportValidity()) return;
+    if (!id && email.value && !email.reportValidity()) return;
+    busy = true;
+    show('');
+    try {
+      const saved = await qrLogin.open(id ? { accountId: id } : { alias: alias.value, email: email.value });
+      if (!saved) return;
+      alias.value = '';
+      email.value = '';
+      show(saved.created ? `Cuenta añadida: ${saved.profile.alias}.` : `Sesión guardada para ${saved.profile.alias}.`);
+      onSaved(saved.profile, saved.created);
+    } finally {
+      busy = false;
+    }
+  });
 
   function show(message, failed = false) {
     feedback.dataset.error = String(failed);
@@ -30,6 +54,11 @@ export function createSavedSessionForm({ send, onSaved }) {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (busy) return;
+    // Enter in the name field signs in with Riot unless a cookie was pasted.
+    if (!cookie.value.trim()) {
+      signIn.click();
+      return;
+    }
     const id = profileSelect.value;
     const controls = [profileSelect, alias, email, cookie, submit];
     busy = true;
@@ -68,7 +97,7 @@ export function createSavedSessionForm({ send, onSaved }) {
       profileSelect.value = id;
       toggleNewFields();
       show('');
-      cookie.focus();
+      signIn.focus();
     },
   };
 }

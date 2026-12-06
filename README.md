@@ -29,11 +29,15 @@ En **Avisos**, guarda el servidor SMTP, puerto, cifrado, usuario, remitente y co
 
 ## Sesión guardada (sin Riot Client)
 
-En **Cuentas › Conectar sin Riot Client**, Rotación guarda la sesión web de Riot de un perfil y consulta su tienda aunque Riot Client esté cerrado o el PC apagado. Así funcionará en Umbrel.
+En **Cuentas › Conectar sin Riot Client**, Rotación guarda la sesión web de Riot de un perfil y consulta su tienda aunque Riot Client esté cerrado o el PC apagado. Así funciona en Umbrel.
 
-1. Abre el enlace de inicio de sesión de Riot de esa sección y entra con **Mantener sesión iniciada** marcado.
-2. En la misma pestaña, abre `auth.riotgames.com/userinfo`, pulsa F12 y ve a **Aplicación › Cookies › auth.riotgames.com**.
-3. Copia el valor de `ssid`, elige el perfil (o uno nuevo) y pulsa **Conectar sesión**.
+1. Elige el perfil (o escribe el nombre de uno nuevo) y pulsa **Entrar con Riot Mobile (QR)**.
+2. En Riot Mobile, pulsa el botón del código QR y escanea el de la pantalla. Desde el propio móvil, **Abrir en Riot Mobile** hace lo mismo sin escanear.
+3. Confirma en el móvil. Rotación guarda la sesión y cierra la ventana.
+
+Es el mismo inicio de sesión con QR que ofrece Riot Client: Rotación nunca ve tu contraseña ni pasa por un captcha. Riot aprueba el código y devuelve una sesión que Rotación guarda como la cookie `ssid`. El código caduca a los pocos minutos; **Generar otro código** pide uno nuevo.
+
+Como alternativa, **Pegar la cookie a mano**: entra en Riot desde tu navegador, abre `auth.riotgames.com/userinfo`, pulsa F12, ve a **Aplicación › Cookies › auth.riotgames.com** y copia el valor de `ssid`.
 
 La cookie da acceso a la cuenta de Riot. Se guarda cifrada (AES-256-GCM) en `.rotacion/sessions.json` y el navegador nunca la vuelve a recibir. La clave sale de la variable `ROTACION_SECRET`; si no existe, Rotación crea `.rotacion/sessions.key`. Con esa clave en la misma carpeta, el cifrado solo protege copias sueltas de `sessions.json`, así que en Umbrel conviene definir `ROTACION_SECRET`.
 

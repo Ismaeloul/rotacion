@@ -1,0 +1,49 @@
+/* Sign-in with Riot Mobile: a QR code and its state. */
+
+.cookie-manual { border-block-start: 1px solid var(--line); padding-block-start: .6rem; }
+.cookie-manual > summary { color: var(--muted); font-size: .85rem; font-weight: 640; cursor: pointer; }
+.cookie-manual[open] { display: grid; gap: .62rem; }
+.cookie-manual[open] > summary { margin-block-end: .2rem; }
+
+.qr-login {
+  inline-size: min(calc(100% - 2rem), 26rem);
+  max-block-size: calc(100dvh - 2rem);
+  padding: 0;
+  color: var(--ink);
+  background: #10131b;
+  border: 1px solid var(--line);
+  box-shadow: 0 30px 80px -20px #000;
+  overflow: auto;
+}
+.qr-login::backdrop { background: #05070bcc; backdrop-filter: blur(4px); }
+.qr-login-panel { display: grid; gap: .9rem; padding: clamp(1rem, 4vw, 1.5rem); }
+.qr-login-head { display: flex; align-items: start; justify-content: space-between; gap: 1rem; }
+.qr-login-head h2 { font: 700 clamp(1.5rem, 5vw, 2rem)/1 var(--display); text-transform: uppercase; }
+
+/* White square so phones read it in any light; a spinner until it arrives. */
+.qr-login-code {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: min(100%, 17rem);
+  aspect-ratio: 1;
+  justify-self: center;
+  padding: .6rem;
+  background: #fff;
+}
+.qr-login-code svg { display: block; inline-size: 100%; block-size: 100%; }
+.qr-login-code:empty { background: #1a1f2b; }
+.qr-login-code:empty::after {
+  content: '';
+  inline-size: 2rem;
+  block-size: 2rem;
+  border: 3px solid #ffffff30;
+  border-block-start-color: var(--accent);
+  border-radius: 50%;
+  animation: viewer-spin .8s linear infinite;
+}
+.qr-login-code[data-expired] svg { opacity: .15; filter: blur(2px); }
+.qr-login-app { display: grid; place-items: center; text-align: center; text-decoration: none; }
+.qr-login-steps { margin: 0; color: var(--muted); font-size: .88rem; }
+.qr-login-status { min-block-size: 1.3em; color: var(--muted); font-size: .85rem; }
+.qr-login-status[data-error='true'] { color: #ffb4ab; }

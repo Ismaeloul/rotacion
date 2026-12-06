@@ -7,6 +7,7 @@ import { accountFields, openAccounts } from './src/accounts.js';
 import { openMail } from './src/mail.js';
 import { defaultRegion, getInventory, getProgress, getLiveRotation, getLocalRiotKey, localRiotSession, openRiotClient, riotKey } from './src/riot.js';
 import { parseCookieInput, reauthorize } from './src/riot-auth.js';
+import { createQrLogin } from './src/qr-login.js';
 import { loadSessionKey, openSessions } from './src/sessions.js';
 import { decorateProgress } from './src/progress.js';
 import { decorateInventory, decorateSavedRotation, demoRotation, getBundleCatalog, getFavoriteSkins, getPackCatalog, getPricedPack, getSkinMedia, isUuid, ShopError } from './src/store.js';
@@ -46,6 +47,8 @@ const staticFiles = new Map(await Promise.all([
   ['/skin-viewer.css', 'skin-viewer.css', 'text/css; charset=utf-8'],
   ['/skin-viewer.js', 'skin-viewer.js', 'text/javascript; charset=utf-8'],
   ['/pass-view.js', 'pass-view.js', 'text/javascript; charset=utf-8'],
+  ['/qr-login.js', 'qr-login.js', 'text/javascript; charset=utf-8'],
+  ['/qr-login.css', 'qr-login.css', 'text/css; charset=utf-8'],
   ['/shop.css', 'shop.css', 'text/css; charset=utf-8'],
   ['/styles.css', 'styles.css', 'text/css; charset=utf-8'],
   ['/app.js', 'app.js', 'text/javascript; charset=utf-8'],
@@ -102,6 +105,29 @@ async function cookieSession(body) {
   });
   return { key: riotKey(session.subject), jar };
 }
+
+// Saves the session approved in Riot Mobile with the QR code: to the
+// chosen profile, to the profile that already has that Riot account, or to a new one.
+async function saveSignIn(target, jar) {
+  const { session, jar: fresh } = await reauthorize(jar);
+  const key = riotKey(session.subject);
+  const view = (id) => publicView(accounts.list().find((profile) => profile.id === id));
+  if (target.accountId) {
+    const account = accounts.get(target.accountId);
+    if (key !== account.riotKey) throw new ShopError(409, `Has entrado con otra cuenta de Riot, no con la de «${account.alias}».`);
+    await sessions.save(account.id, fresh, { connected: true });
+    return { profile: view(account.id), created: false };
+  }
+  const existing = accounts.forRiotKey(key);
+  if (existing) {
+    await sessions.save(existing.id, fresh, { connected: true });
+    return { profile: view(existing.id), created: false };
+  }
+  const profile = await accounts.link(key, target.fields);
+  await sessions.save(profile.id, fresh, { connected: true });
+  return { profile: publicView(profile), created: true };
+}
+const qrLogin = createQrLogin({ complete: saveSignIn });
 
 async function savedRiotSession(account) {
   try {
@@ -207,6 +233,23 @@ const server = createServer(serverOptions, async (req, res) => {
       await readJson(req);
       await openRiotClient();
       return sendJson(res, 200, { opened: true });
+    }
+    if (req.method === 'POST' && path === '/api/qr') {
+      requireLocalOrigin(req);
+      const body = await readJson(req);
+      const target = body?.accountId
+        ? { accountId: accounts.get(String(body.accountId)).id }
+        : { fields: accountFields({ ...body, region: defaultRegion }) };
+      return sendJson(res, 201, await qrLogin.start(target));
+    }
+    if (req.method === 'GET' && path === '/api/qr') {
+      return sendJson(res, 200, qrLogin.status(new URLSearchParams(query).get('id')));
+    }
+    if (req.method === 'DELETE' && path === '/api/qr') {
+      requireLocalOrigin(req);
+      const body = await readJson(req);
+      qrLogin.stop(body?.id);
+      return sendJson(res, 200, { closed: true });
     }
     if (req.method === 'GET' && path === '/api/correo') return sendJson(res, 200, mail.status());
     if (req.method === 'POST' && path === '/api/correo') {
