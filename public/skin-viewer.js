@@ -11,6 +11,7 @@ export function createSkinViewer({ load }) {
   const image = byId('viewer-image');
   const empty = byId('viewer-empty');
   const caption = byId('viewer-caption');
+  const sound = byId('viewer-sound');
   const levelList = byId('viewer-levels');
   const chromaList = byId('viewer-chromas');
   const requests = new Map();
@@ -27,7 +28,20 @@ export function createSkinViewer({ load }) {
     return requests.get(id);
   }
 
+// Plays with sound. Browsers may refuse sound without a recent tap (the first
+  // video, which loads after the tap); then it plays muted until a tap on it.
+  function play() {
+    video.muted = false;
+    sound.hidden = true;
+    video.play().catch(() => {
+      video.muted = true;
+      sound.hidden = false;
+      return video.play();
+    }).catch(() => { /* Nothing more to do: the still frame stays. */ });
+  }
+
   function stopVideo() {
+    sound.hidden = true;
     video.pause();
     video.removeAttribute('src');
     video.load();
@@ -40,7 +54,7 @@ export function createSkinViewer({ load }) {
       image.hidden = true;
       video.hidden = false;
       video.src = source;
-      video.play().catch(() => { /* Autoplay can be refused; the controls stay. */ });
+      play();
       return;
     }
     stopVideo();
@@ -127,6 +141,9 @@ export function createSkinViewer({ load }) {
     empty.hidden = true;
     dialog.returnFocus = opener;
     if (!dialog.open) dialog.showModal();
+    // Still inside the tap: lets some browsers allow sound on the video that loads next.
+    video.muted = false;
+    void video.play().catch(() => {});
     try {
       const data = await details(id);
       if (current !== ticket || !dialog.open) return;
@@ -146,6 +163,19 @@ export function createSkinViewer({ load }) {
     if (opener) void open(opener.dataset.viewSkin, opener);
   });
   byId('viewer-close').addEventListener('click', () => dialog.close());
+  // Without controls a tap on the video only turns the sound on; it never pauses.
+  const unmute = () => {
+    if (!video.muted) return;
+    video.muted = false;
+    sound.hidden = true;
+    void video.play().catch(() => {});
+  };
+  sound.addEventListener('click', unmute);
+  video.addEventListener('click', unmute);
+  // Keeps playing if the system pauses it (e.g. after a phone call ends).
+  video.addEventListener('pause', () => {
+    if (dialog.open && !video.hidden && video.src && !document.hidden) void video.play().catch(() => {});
+  });
   // A tap on the backdrop (the dialog box itself, outside its panel) closes it.
   dialog.addEventListener('click', (event) => {
     if (event.target === dialog) dialog.close();

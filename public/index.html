@@ -303,7 +303,8 @@
             <button id="viewer-close" class="viewer-close" type="button" aria-label="Cerrar">✕</button>
           </header>
           <div class="viewer-stage">
-            <video id="viewer-video" playsinline muted loop controls preload="metadata" disablepictureinpicture controlslist="nodownload noplaybackrate" hidden></video>
+            <video id="viewer-video" playsinline loop preload="auto" disablepictureinpicture disableremoteplayback hidden></video>
+            <button id="viewer-sound" class="viewer-sound" type="button" hidden>🔇 Toca para activar el sonido</button>
             <img id="viewer-image" alt="" hidden>
             <p id="viewer-empty" class="viewer-empty" hidden></p>
           </div>
