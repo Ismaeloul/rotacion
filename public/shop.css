@@ -281,6 +281,39 @@
 .skin-tier-icon { inline-size: 1.05rem; block-size: 1.05rem; margin-inline-end: .35rem; vertical-align: -.22rem; }
 .skin-tier:has(.skin-tier-icon)::before { display: none; }
 
+/* A favorite in today's shop or the night market: gold frame, glow and a label.
+   :has() follows the star, so the frame comes and goes as it is toggled. */
+:is(#offers > .offer, #night-offers .night-front):has(.favorite-button[aria-pressed='true']) {
+  --gold: #ffcf5a;
+  border: 2px solid var(--gold);
+  box-shadow: 0 0 0 1px #ffcf5a55, 0 0 26px -4px #ffcf5acc, inset 0 0 22px -8px #ffcf5a99;
+  animation: rise-in .65s var(--ease-out) both, favorite-glow 2.4s ease-in-out .7s infinite alternate;
+}
+#night-offers .night-front:has(.favorite-button[aria-pressed='true']) { animation: favorite-glow 2.4s ease-in-out infinite alternate; }
+:is(#offers > .offer, #night-offers .night-front):has(.favorite-button[aria-pressed='true'])::after {
+  content: '★ Tu favorita';
+  position: absolute;
+  inset: auto auto .6rem .6rem;
+  z-index: 2;
+  padding: .3rem .55rem;
+  color: #1d1300;
+  background: linear-gradient(135deg, #ffe39a, #f5b82e);
+  clip-path: polygon(.3rem 0, 100% 0, calc(100% - .3rem) 100%, 0 100%);
+  font: 800 .66rem/1 'Plus Jakarta Sans', sans-serif;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+/* The label sits where the name was, so the name moves up a line. */
+:is(#offers > .offer, #night-offers .night-front):has(.favorite-button[aria-pressed='true']) .offer-name { margin-block-end: 1.7rem; }
+@keyframes favorite-glow {
+  from { box-shadow: 0 0 0 1px #ffcf5a55, 0 0 18px -6px #ffcf5a99, inset 0 0 18px -10px #ffcf5a88; }
+  to { box-shadow: 0 0 0 1px #ffcf5a88, 0 0 34px -2px #ffcf5aee, inset 0 0 26px -6px #ffcf5aaa; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(#offers > .offer, #night-offers .night-front):has(.favorite-button[aria-pressed='true']) { animation: none; }
+}
+
 /* ---------- Night market ---------- */
 .night-page {
   position: relative;

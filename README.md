@@ -45,6 +45,7 @@ Riot excluye la tienda de su [API pública para desarrolladores](https://develop
 
 - **Tus skins** (en Skins) lista las skins de la cuenta con el precio habitual de su edición en la tienda. Riot ya no publica el precio de cada skin. «No se vende» marca las del pase de batalla, contratos y eventos (según la lista oficial de recompensas) y las de esports o ediciones únicas: VCT, LOCK//IN, Champions, Arcane, Team Ace, Wayfinder e Ignite.
 - En **Packs**, cada pack dice si ya lo tienes entero o cuántas skins tienes, y cada skin muestra su precio.
+- Si una favorita sale en tu tienda o en el mercado nocturno, su carta lleva un contorno dorado y la etiqueta «Tu favorita».
 - Al tocar una skin se abre su ficha con los vídeos oficiales de Riot de cada nivel y variante de color.
 - La cabecera muestra el saldo de PV y radianita. **Pase** enseña el nivel del pase de batalla del acto, la experiencia que falta y todas sus recompensas.
 - En el iPhone se puede añadir a la pantalla de inicio y funciona como una app.
