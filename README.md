@@ -41,6 +41,14 @@ Riot rota la cookie en cada consulta y Rotación guarda la nueva. Aun así caduc
 
 Riot excluye la tienda de su [API pública para desarrolladores](https://developer.riotgames.com/docs/valorant#game-policy), y esta forma de iniciar sesión es la que usa la web de Riot, no una API documentada: puede dejar de funcionar si Riot la cambia.
 
+## Tu cuenta: skins, cartera y pase
+
+- **Tus skins** (en Skins) lista las skins de la cuenta con el precio habitual de su edición en la tienda. Riot ya no publica el precio de cada skin. «No se vende» marca las del pase de batalla, contratos y eventos (según la lista oficial de recompensas) y las de esports o ediciones únicas: VCT, LOCK//IN, Champions, Arcane, Team Ace, Wayfinder e Ignite.
+- En **Packs**, cada pack dice si ya lo tienes entero o cuántas skins tienes, y cada skin muestra su precio.
+- Al tocar una skin se abre su ficha con los vídeos oficiales de Riot de cada nivel y variante de color.
+- La cabecera muestra el saldo de PV y radianita. **Pase** enseña el nivel del pase de batalla del acto, la experiencia que falta y todas sus recompensas.
+- En el iPhone se puede añadir a la pantalla de inicio y funciona como una app.
+
 ## Versión para Umbrel
 
-Falta empaquetar Rotación como app de Umbrel: imagen Docker, escuchar fuera de `127.0.0.1` detrás del proxy con inicio de sesión de Umbrel y aceptar su nombre de host.
+La app está en la tienda de Umbrel [Ismaeloul/umbrel-app-store](https://github.com/Ismaeloul/umbrel-app-store). Al empujar un tag `vX.Y.Z`, el CI construye la imagen `ghcr.io/ismaeloul/rotacion` que instala Umbrel.

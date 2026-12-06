@@ -3,7 +3,8 @@ import { createHash } from 'node:crypto';
 import { readFile, realpath } from 'node:fs/promises';
 import { request } from 'node:https';
 import { basename, join } from 'node:path';
-import { getBundleCatalog, getCatalog, isUuid, ShopError, toRotation } from './store.js';
+import { toProgress } from './progress.js';
+import { getBundleCatalog, getCatalog, isUuid, ShopError, toInventory, toRotation } from './store.js';
 
 export const regions = new Set(['eu', 'na', 'latam', 'br', 'ap', 'kr']);
 export const defaultRegion = 'eu';
@@ -107,16 +108,11 @@ async function riotVersion() {
   }
 }
 
-export async function getLiveRotation(region, expectedRiotKey, getSession = localRiotSession) {
-  if (!regions.has(region)) throw new ShopError(400, 'Elige una región válida para tu cuenta.');
-  const session = await getSession();
-  if (expectedRiotKey && riotKey(session.subject) !== expectedRiotKey) {
-    throw new ShopError(409, 'Riot Client tiene abierta otra cuenta. Inicia sesión en la cuenta seleccionada y vuelve a consultar.');
-  }
-  const catalogs = Promise.all([getCatalog(), getBundleCatalog()]);
+// One authenticated call to Riot's player data service for this account.
+async function riotData(region, session, path, method = 'GET') {
   const version = await riotVersion();
-  const response = await fetch(`https://pd.${region}.a.pvp.net/store/v3/storefront/${session.subject}`, {
-    method: 'POST',
+  const response = await fetch(`https://pd.${region}.a.pvp.net${path}`, {
+    method,
     redirect: 'error',
     signal: AbortSignal.timeout(8000),
     headers: {
@@ -127,7 +123,7 @@ export async function getLiveRotation(region, expectedRiotKey, getSession = loca
       'Content-Type': 'application/json',
       Accept: 'application/json',
     },
-    body: '{}',
+    ...(method === 'POST' ? { body: '{}' } : {}),
   }).catch(() => { throw new ShopError(502, 'No se pudo contactar con la tienda de Riot. Inténtalo de nuevo.'); });
 
   if (response.status === 401 || response.status === 403) {
@@ -136,9 +132,49 @@ export async function getLiveRotation(region, expectedRiotKey, getSession = loca
   if (response.status === 404) throw new ShopError(502, 'Riot no encontró la tienda en esa región. Comprueba dónde está tu cuenta.');
   if (response.status === 429) throw new ShopError(429, 'Riot está limitando las consultas. Espera un momento antes de actualizar.');
   if (!response.ok) throw new ShopError(502, `La tienda de Riot devolvió el error ${response.status}.`);
+  return response.json().catch(() => null);
+}
 
+async function accountSession(region, expectedRiotKey, getSession) {
+  if (!regions.has(region)) throw new ShopError(400, 'Elige una región válida para tu cuenta.');
+  const session = await getSession();
+  if (expectedRiotKey && riotKey(session.subject) !== expectedRiotKey) {
+    throw new ShopError(409, 'Riot Client tiene abierta otra cuenta. Inicia sesión en la cuenta seleccionada y vuelve a consultar.');
+  }
+  return session;
+}
+
+export async function getLiveRotation(region, expectedRiotKey, getSession = localRiotSession) {
+  const session = await accountSession(region, expectedRiotKey, getSession);
+  const catalogs = Promise.all([getCatalog(), getBundleCatalog()]);
+  const storefront = await riotData(region, session, `/store/v3/storefront/${session.subject}`, 'POST');
   const fetchedAt = Date.now();
-  const storefront = await response.json().catch(() => null);
   const [catalog, bundleCatalog] = await catalogs;
   return toRotation(storefront, region, fetchedAt, catalog, bundleCatalog);
+}
+
+const skinLevelType = 'e7c63390-eda7-46e0-bb7a-a6abdacd2433';
+
+// The skins the account owns. Riot removed its price list (store/v1/offers),
+// so prices come from each skin's edition when the store decorates them.
+export async function getInventory(region, expectedRiotKey, getSession = localRiotSession) {
+  const session = await accountSession(region, expectedRiotKey, getSession);
+  const [owned, catalog] = await Promise.all([
+    riotData(region, session, `/store/v1/entitlements/${session.subject}/${skinLevelType}`),
+    getCatalog(),
+  ]);
+  return toInventory(owned, catalog, Date.now());
+}
+
+const contractType = 'f85cb6f7-33e5-4dc8-b609-ec7212301948';
+
+// The wallet, battle pass progress and owned contracts (to know if the pass is premium).
+export async function getProgress(region, expectedRiotKey, getSession = localRiotSession) {
+  const session = await accountSession(region, expectedRiotKey, getSession);
+  const [wallet, contracts, owned] = await Promise.all([
+    riotData(region, session, `/store/v1/wallet/${session.subject}`),
+    riotData(region, session, `/contracts/v1/contracts/${session.subject}`).catch(() => null),
+    riotData(region, session, `/store/v1/entitlements/${session.subject}/${contractType}`).catch(() => null),
+  ]);
+  return toProgress(wallet, contracts, owned, Date.now());
 }

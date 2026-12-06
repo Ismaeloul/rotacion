@@ -1,8 +1,12 @@
+import { iconImage, tierIcon } from './tiers.js';
+
 export function qualityBadge(tier) {
   const badge = document.createElement('span');
   badge.className = 'skin-tier';
   if (tier) badge.dataset.tier = tier.rank;
-  badge.textContent = tier?.name ?? 'Calidad no disponible';
+  const icon = tierIcon(tier);
+  if (icon) badge.append(iconImage(icon, 'skin-tier-icon'));
+  badge.append(tier?.name ?? 'Calidad no disponible');
   return badge;
 }
 

@@ -78,7 +78,7 @@ export async function openAccounts(path) {
 
     update: (id, fields) => change((next) => {
       const account = findAccount(next, id);
-      if (fields.region !== account.region) account.rotation = null;
+      if (fields.region !== account.region) Object.assign(account, { rotation: null, inventory: null, progress: null });
       Object.assign(account, fields);
       return publicAccount(account);
     }),
@@ -87,6 +87,14 @@ export async function openAccounts(path) {
       const account = findAccount(next, id);
       if (account.region !== rotation.region) throw new ShopError(409, 'Cambió la región de esta cuenta. Vuelve a consultar la tienda.');
       account.rotation = rotation;
+    }),
+
+    saveInventory: (id, inventory) => change((next) => {
+      findAccount(next, id).inventory = inventory;
+    }),
+
+    saveProgress: (id, progress) => change((next) => {
+      findAccount(next, id).progress = progress;
     }),
 
     setFavorite: (id, skinId, selected) => change((next) => {
@@ -98,10 +106,12 @@ export async function openAccounts(path) {
       return publicAccount(account);
     }),
 
-    markAlerts: (id, cycle, skinIds) => change((next) => {
+    // `field` keeps the daily shop (alerts) and the night market (nightAlerts)
+    // apart: each has its own cycle, so one never silences the other.
+    markAlerts: (id, cycle, skinIds, field = 'alerts') => change((next) => {
       const account = findAccount(next, id);
-      const previous = account.alerts?.cycle === cycle ? account.alerts.skinIds : [];
-      account.alerts = { cycle, skinIds: [...new Set([...previous, ...skinIds])] };
+      const previous = account[field]?.cycle === cycle ? account[field].skinIds : [];
+      account[field] = { cycle, skinIds: [...new Set([...previous, ...skinIds])] };
     }),
   };
 }

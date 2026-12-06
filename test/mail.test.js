@@ -63,4 +63,16 @@ test('mantiene el remitente privado y reintenta los avisos fallidos sin repetir 
   assert.match(delivered[0].text, /Vandal Prime/);
   assert.doesNotMatch(delivered[0].text, /Phantom Oni/);
   assert.match(delivered[1].text, /Phantom Oni/);
+
+  // The night market has its own cycle: a favorite there is announced once,
+  // with its discounted price, and does not repeat the daily alert.
+  const withNight = { ...rotation, nightMarket: { expiresAt: Date.now() + 86_400_000, offers: [
+    { skinId: 'prime', name: 'Vandal Prime', price: 1775, discountedPrice: 1065, discountPercent: 40 },
+  ] } };
+  await reopened.notify(accounts, first.id, withNight);
+  await reopened.notify(accounts, first.id, withNight);
+  assert.equal(delivered.length, 3);
+  assert.match(delivered[2].subject, /mercado nocturno/);
+  assert.match(delivered[2].text, /Vandal Prime · 1\.065 PV \(−40 %\)/);
+  assert.doesNotMatch(delivered[2].text, /tienda diaria/);
 });

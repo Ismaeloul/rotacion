@@ -1,0 +1,113 @@
+/* Skin sheet: levels, variants and Riot's preview videos. Loaded after pass.css. */
+
+/* The whole card opens the sheet; the favorite star stays on top of it. */
+.offer-open {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.offer-open:focus-visible { outline: 2px solid #ff7e88; outline-offset: -2px; }
+.offer .favorite-button { z-index: 2; }
+
+.skin-viewer {
+  --tier: #7b8499;
+  inline-size: min(calc(100% - 2rem), 56rem);
+  max-block-size: calc(100dvh - 2rem);
+  padding: 0;
+  color: var(--ink);
+  background: #10131b;
+  border: 1px solid color-mix(in srgb, var(--tier) 55%, var(--line));
+  box-shadow: 0 30px 80px -20px #000, 0 0 60px -30px var(--tier);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.skin-viewer::backdrop { background: #05070bcc; backdrop-filter: blur(4px); }
+.skin-viewer[open] { animation: viewer-in .35s var(--ease-out) both; }
+@keyframes viewer-in { from { opacity: 0; transform: translateY(1rem) scale(.98); } }
+
+.viewer-panel { display: grid; gap: .9rem; padding: clamp(1rem, 2.5vw, 1.6rem); }
+.viewer-head { display: flex; align-items: start; justify-content: space-between; gap: 1rem; }
+.viewer-title { display: grid; gap: .3rem; min-inline-size: 0; }
+.viewer-edition { display: flex; align-items: center; gap: .45rem; color: color-mix(in srgb, var(--tier) 60%, #fff); font-size: .72rem; font-weight: 760; letter-spacing: .16em; text-transform: uppercase; }
+.viewer-edition:empty { display: none; }
+.viewer-tier { inline-size: 1.1rem; block-size: 1.1rem; }
+.viewer-title h2 { font: 700 clamp(1.9rem, 4.5vw, 2.8rem)/.95 var(--display); text-transform: uppercase; overflow-wrap: anywhere; }
+.viewer-price { display: flex; align-items: center; gap: .4rem; color: var(--muted); font: 600 .9rem/1.2 var(--mono); }
+.viewer-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  color: var(--ink);
+  background: #1a1f2b;
+  border: 1px solid var(--line);
+  font-size: 1rem;
+}
+.viewer-close:hover { border-color: #586176; }
+
+.viewer-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 60%, color-mix(in srgb, var(--tier) 22%, #10131b), #0a0c12 75%);
+  border: 1px solid var(--line);
+}
+.skin-viewer[data-loading] .viewer-stage::after {
+  content: '';
+  inline-size: 2rem;
+  block-size: 2rem;
+  border: 3px solid #ffffff30;
+  border-block-start-color: var(--accent);
+  border-radius: 50%;
+  animation: viewer-spin .8s linear infinite;
+}
+@keyframes viewer-spin { to { rotate: 1turn; } }
+#viewer-video { inline-size: 100%; block-size: 100%; object-fit: cover; background: #000; }
+#viewer-image { max-inline-size: 82%; max-block-size: 70%; object-fit: contain; filter: drop-shadow(0 18px 14px #000b); }
+.viewer-empty { padding: 1rem; color: var(--muted); text-align: center; }
+.viewer-caption { min-block-size: 1.3em; color: var(--muted); font-size: .85rem; }
+
+.viewer-group { display: grid; gap: .45rem; }
+.viewer-group-title { color: var(--muted); font-size: .7rem; font-weight: 760; letter-spacing: .18em; text-transform: uppercase; }
+.viewer-options { display: flex; flex-wrap: wrap; gap: .45rem; }
+.viewer-option {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-block-size: 2.75rem;
+  padding: .35rem .85rem;
+  color: #c9cfdb;
+  background: #161a24;
+  border: 1px solid var(--line);
+  text-align: start;
+  transition: border-color .2s, background .2s, color .2s;
+}
+.viewer-option:hover { color: #fff; border-color: #586176; }
+.viewer-option[aria-pressed='true'] { color: #fff; background: color-mix(in srgb, var(--tier) 28%, #161a24); border-color: var(--tier); }
+.viewer-option-text { display: grid; font-size: .8rem; font-weight: 700; line-height: 1.2; }
+.viewer-option-text small { color: var(--muted); font-size: .68rem; font-weight: 550; }
+.viewer-swatch { inline-size: 1.6rem; block-size: 1.6rem; border: 1px solid #ffffff33; }
+
+@media (width <= 40rem) {
+  /* A sheet from the bottom of the screen on phones. */
+  .skin-viewer {
+    inline-size: 100%;
+    max-inline-size: none;
+    max-block-size: 92dvh;
+    margin: auto 0 0;
+    border-inline: 0;
+    border-block-end: 0;
+    padding-block-end: env(safe-area-inset-bottom);
+  }
+  .skin-viewer[open] { animation-name: viewer-up; }
+  @keyframes viewer-up { from { transform: translateY(100%); } }
+  .viewer-options { flex-wrap: nowrap; overflow-x: auto; padding-block-end: .2rem; scrollbar-width: none; }
+  .viewer-option { flex: none; }
+}

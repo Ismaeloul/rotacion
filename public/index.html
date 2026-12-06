@@ -2,11 +2,24 @@
 <html lang="es">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#0b0e14">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Rotación">
+    <meta name="format-detection" content="telephone=no">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/icons/icon-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <title>Rotación | Tienda de VALORANT</title>
     <link rel="preload" href="/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/shop.css">
+    <link rel="stylesheet" href="/catalog.css">
+    <link rel="stylesheet" href="/pass.css">
+    <link rel="stylesheet" href="/skin-viewer.css">
+    <script type="module" src="/app.js"></script>
     <script type="module" src="/ui.js"></script>
   </head>
   <body>
@@ -14,76 +27,160 @@
     <header class="top">
       <div class="page top-inner">
         <div class="top-navigation">
-          <div class="brand">
+          <a class="brand" href="#tienda">
             <span class="brand-mark" aria-hidden="true"></span>
-            <p class="brand-name">Rotación</p>
-          </div>
+            <span class="brand-name">Rotación</span>
+          </a>
           <nav aria-label="Navegación principal" class="navigation-links">
             <a href="#tienda" aria-current="page">Tienda</a>
             <a href="#skins">Skins</a>
+            <a href="#pase">Pase</a>
             <a href="#avisos">Avisos</a>
-            <a href="#cuentas">Cuentas</a>
           </nav>
         </div>
-
-        <form id="connection" action="/api/tienda" method="post" aria-label="Consultar tu cuenta de Riot">
-          <div class="connection-actions">
-            <div class="shop-field" id="shop-account-field" hidden>
-              <label for="shop-account">Cuenta</label>
-              <select id="shop-account" name="accountId"></select>
-            </div>
-            <button type="submit" id="sync" aria-describedby="connection-tip" hidden>Actualizar tienda</button>
-            <a id="shop-sign-in" class="subtle-button" href="#cuentas">Iniciar sesión</a>
+        <div class="top-actions">
+          <a id="wallet-button" class="wallet-button" href="#pase" hidden>
+            <span class="wallet-amount" data-currency="vp"></span>
+            <span class="wallet-amount" data-currency="radianite"></span>
+          </a>
+          <a id="night-button" class="night-button" href="#mercado" hidden>
+            <span class="night-moon" aria-hidden="true"></span>
+            <span class="night-button-label">Mercado nocturno</span>
+          </a>
+          <button id="account-button" class="account-button" type="button" popovertarget="account-menu" aria-haspopup="menu" hidden>
+            <span class="account-avatar" aria-hidden="true"></span>
+            <span class="account-button-text"><span class="account-button-label">Cuenta</span><span class="account-button-name"></span></span>
+            <span class="account-chevron" aria-hidden="true"></span>
+          </button>
+          <div id="account-menu" class="account-menu" popover aria-label="Cuentas">
+            <p class="account-menu-label">Ver la tienda de</p>
+            <ul id="account-options" class="account-options" role="list"></ul>
+            <a class="account-menu-link" href="#cuentas">Gestionar cuentas</a>
           </div>
-          <p id="feedback" class="feedback" role="status" aria-atomic="true"></p>
-        </form>
+          <a id="shop-sign-in" class="primary-button" href="#cuentas" hidden>Conectar cuenta</a>
+        </div>
       </div>
     </header>
 
     <main id="contenido" tabindex="-1">
       <div id="tienda" tabindex="-1">
       <h1 class="visually-hidden">Tienda de VALORANT</h1>
-      <section id="featured" class="featured" aria-labelledby="featured-heading" hidden>
+      <section id="featured" class="page featured" aria-labelledby="featured-heading" hidden>
         <h2 id="featured-heading" class="visually-hidden">Lotes destacados</h2>
-        <div id="bundles" class="bundles"></div>
-        <div id="bundle-choices" class="page bundle-choices" role="group" aria-label="Elegir lote destacado" hidden></div>
-        <p id="bundles-empty" class="page empty" hidden></p>
+        <div id="bundles" class="bundle-stage"></div>
+        <div id="bundle-choices" class="bundle-tabs" role="tablist" aria-label="Elegir lote destacado" hidden></div>
+        <p id="bundles-empty" class="empty" hidden></p>
       </section>
 
       <section class="page shop" aria-labelledby="offers-heading">
-        <div class="shop-bar">
-          <h2 id="offers-heading">Ofertas diarias</h2>
-          <div class="shop-meta">
-            <span id="source" class="source" hidden></span>
-            <div class="rotation-time">
-              <span id="clock-label">Renovación</span>
-              <span id="countdown" class="countdown" role="timer" aria-labelledby="clock-label" aria-describedby="reset-at">—</span>
-            </div>
-            <p id="reset-at" class="visually-hidden"></p>
-          </div>
+        <div class="shop-divider">
+          <h2 id="offers-heading">Ofertas</h2>
+          <span class="shop-divider-bar" aria-hidden="true"></span>
+          <span id="countdown" class="countdown" role="timer" aria-labelledby="offers-heading" aria-describedby="reset-at">—</span>
         </div>
+        <p id="reset-at" class="visually-hidden"></p>
         <ul id="offers" class="offers" role="list" aria-labelledby="offers-heading"></ul>
         <p id="empty" class="empty" role="status">Cargando tu tienda…</p>
+        <p class="shop-footnote"><span id="source" class="source" hidden></span><span id="feedback" class="feedback" role="status" aria-atomic="true"></span></p>
       </section>
       </div>
 
-      <section id="skins" class="page section-page" tabindex="-1" aria-labelledby="skins-heading" hidden>
-        <header class="section-heading">
-          <a id="back-to-packs" href="#skins" hidden>‹ Volver a packs</a>
-          <h1 id="skins-heading">Skins / Packs</h1>
-          <p id="skins-description"></p>
-        </header>
-        <div class="catalog-tools">
-          <nav aria-label="Filtrar catálogo" class="catalog-nav">
-            <a id="all-packs-link" class="subtle-button" href="#skins">Todos los packs</a>
-            <a id="favorite-skins-link" class="subtle-button" href="#skins/favoritos">Favoritos</a>
-          </nav>
-          <label id="pack-search-field">Buscar pack <input type="search" id="pack-search" placeholder="Prime, Reaver, Oni…"></label>
+      <section id="mercado" class="night-page" tabindex="-1" aria-labelledby="night-heading" hidden>
+        <div class="page">
+          <header class="night-hero">
+            <p class="night-kicker">Solo por tiempo limitado</p>
+            <h1 id="night-heading">Mercado nocturno</h1>
+            <p class="night-ends">Termina en <span id="night-countdown" class="night-countdown">—</span></p>
+          </header>
+          <ul id="night-offers" class="night-grid" role="list" aria-labelledby="night-heading"></ul>
+          <div class="night-actions">
+            <button id="night-reveal-all" class="night-reveal" type="button" hidden>Revelar todas</button>
+            <a class="subtle-button" href="#tienda">Volver a la tienda</a>
+          </div>
+          <p id="night-hidden" class="empty" hidden></p>
         </div>
-        <ul id="skin-cards" role="list" class="skin-cards"></ul>
+      </section>
+
+      <section id="lote" class="page section-page bundle-page" tabindex="-1" aria-labelledby="bundle-view-name" hidden>
+        <a class="back-link" href="#tienda">‹ Volver a la tienda</a>
+        <header class="bundle-hero">
+          <img id="bundle-view-art" class="bundle-hero-art" alt="" decoding="async" width="1200" height="500">
+          <div class="bundle-hero-copy">
+            <p class="bundle-kicker"><span>Lote destacado</span><span class="bundle-kicker-bar" aria-hidden="true"></span><span id="bundle-view-time" class="bundle-time"></span></p>
+            <h1 id="bundle-view-name"></h1>
+            <p id="bundle-view-summary" class="bundle-hero-summary"></p>
+          </div>
+          <dl class="bundle-hero-prices">
+            <div class="bundle-hero-price"><dt>Lote completo</dt><dd id="bundle-view-price"></dd></div>
+            <div id="bundle-view-separate-row" class="bundle-hero-separate" hidden><dt>Skins por separado</dt><dd id="bundle-view-separate"></dd></div>
+          </dl>
+        </header>
+        <div class="shop-divider"><h2 id="bundle-items-heading" class="divider-heading">Contenido</h2></div>
+        <ul id="bundle-items" class="offers bundle-items" role="list" aria-labelledby="bundle-items-heading"></ul>
+        <p id="bundle-view-note" class="catalog-note"></p>
+        <p id="bundle-view-state" class="empty" role="status" hidden></p>
+      </section>
+
+      <section id="skins" class="page section-page catalog-page" tabindex="-1" aria-labelledby="skins-heading" hidden>
+        <header class="catalog-head">
+          <h1 id="skins-heading">Skins</h1>
+          <nav class="catalog-tabs" aria-label="Catálogo">
+            <a id="all-packs-link" href="#skins">Packs</a>
+            <a id="favorite-skins-link" href="#skins/favoritos">Favoritas <span id="favorite-count" class="catalog-count"></span></a>
+            <a id="owned-skins-link" href="#skins/tuyas">Tus skins</a>
+          </nav>
+        </header>
+        <header id="pack-banner" class="pack-banner" hidden>
+          <img id="pack-banner-art" class="pack-banner-art" alt="" decoding="async">
+          <div class="pack-banner-copy">
+            <a class="back-link" href="#skins">‹ Todos los packs</a>
+            <p id="pack-banner-edition" class="pack-banner-edition"></p>
+            <h2 id="pack-banner-name"></h2>
+            <p id="pack-banner-summary" class="pack-banner-summary"></p>
+          </div>
+        </header>
+        <div id="catalog-tools" class="catalog-tools">
+          <label class="catalog-search"><span class="visually-hidden">Buscar</span><input type="search" id="pack-search" placeholder="Buscar pack…" autocomplete="off"></label>
+          <div id="edition-filter" class="edition-filter" role="group" aria-label="Filtrar por edición"></div>
+        </div>
+        <div id="inventory-bar" class="inventory-bar" hidden>
+          <p id="inventory-summary"></p>
+          <button id="inventory-refresh" class="subtle-button" type="button">Actualizar</button>
+        </div>
+        <p id="skins-description" class="catalog-note"></p>
+        <ul id="skin-cards" role="list" class="catalog-grid"></ul>
         <p id="skin-state" class="empty" role="status" hidden></p>
-        <button id="retry-catalog" class="subtle-button" type="button" hidden>Volver a cargar</button>
-        <button id="more-packs" class="subtle-button" type="button" hidden>Ver más packs</button>
+        <div class="catalog-more">
+          <button id="retry-catalog" class="subtle-button" type="button" hidden>Volver a cargar</button>
+          <button id="more-packs" class="subtle-button" type="button" hidden>Ver más packs</button>
+        </div>
+      </section>
+
+      <section id="pase" class="page section-page pass-page" tabindex="-1" aria-labelledby="pass-heading" hidden>
+        <header class="pass-hero">
+          <p class="pass-eyebrow">Pase de batalla <span id="pass-badge" class="pass-badge" hidden></span></p>
+          <h1 id="pass-heading">Pase de batalla</h1>
+          <div id="pass-level" class="pass-level" hidden>
+            <p class="pass-level-number"><span class="pass-level-label">Nivel</span> <span id="pass-level-value"></span> <span id="pass-level-total" class="pass-level-total"></span></p>
+            <div class="pass-meter">
+              <div class="pass-meter-track" aria-hidden="true"><span id="pass-meter-fill" class="pass-meter-fill"></span></div>
+              <p id="pass-meter-text" class="pass-meter-text"></p>
+            </div>
+          </div>
+          <dl id="pass-stats" class="pass-stats" hidden></dl>
+        </header>
+
+        <section class="wallet-panel" aria-labelledby="wallet-heading">
+          <h2 id="wallet-heading" class="visually-hidden">Cartera</h2>
+          <ul id="wallet-list" class="wallet-list" role="list"></ul>
+          <div class="wallet-meta">
+            <p id="progress-updated" class="muted"></p>
+            <button id="progress-refresh" class="subtle-button" type="button">Actualizar</button>
+          </div>
+        </section>
+
+        <p id="pass-state" class="empty" role="status" hidden></p>
+        <div id="pass-rewards" class="pass-rewards"></div>
       </section>
 
       <section id="avisos" class="page section-page" tabindex="-1" aria-labelledby="alerts-heading" hidden>
@@ -195,33 +292,75 @@
         </li>
       </template>
 
+      <dialog id="skin-viewer" class="skin-viewer" aria-labelledby="viewer-name">
+        <div class="viewer-panel">
+          <header class="viewer-head">
+            <div class="viewer-title">
+              <p id="viewer-edition" class="viewer-edition"></p>
+              <h2 id="viewer-name">Skin</h2>
+              <p id="viewer-price" class="viewer-price"></p>
+            </div>
+            <button id="viewer-close" class="viewer-close" type="button" aria-label="Cerrar">✕</button>
+          </header>
+          <div class="viewer-stage">
+            <video id="viewer-video" playsinline muted loop controls preload="metadata" disablepictureinpicture controlslist="nodownload noplaybackrate" hidden></video>
+            <img id="viewer-image" alt="" hidden>
+            <p id="viewer-empty" class="viewer-empty" hidden></p>
+          </div>
+          <p id="viewer-caption" class="viewer-caption" aria-live="polite"></p>
+          <div id="viewer-levels-group" class="viewer-group" hidden>
+            <h3 class="viewer-group-title">Niveles</h3>
+            <div id="viewer-levels" class="viewer-options" role="group" aria-label="Niveles"></div>
+          </div>
+          <div id="viewer-chromas-group" class="viewer-group" hidden>
+            <h3 class="viewer-group-title">Variantes</h3>
+            <div id="viewer-chromas" class="viewer-options" role="group" aria-label="Variantes"></div>
+          </div>
+        </div>
+      </dialog>
+
       <template id="offer-template">
         <li class="offer">
-          <div class="art" aria-hidden="true"><img alt="" decoding="async" width="600" height="180"></div>
-          <div class="offer-info">
-            <h3></h3>
-            <p class="price"></p>
+          <div class="offer-bg" aria-hidden="true"></div>
+          <p class="offer-price"></p>
+          <div class="offer-art" aria-hidden="true"><img alt="" decoding="async" width="600" height="180"></div>
+          <h3 class="offer-name"></h3>
+        </li>
+      </template>
+
+      <template id="night-template">
+        <li class="night-card">
+          <div class="night-card-inner">
+            <button class="night-back" type="button"><span class="night-back-mark" aria-hidden="true"></span><span class="night-back-text">Revelar</span></button>
+            <div class="night-front offer">
+              <div class="offer-bg" aria-hidden="true"></div>
+              <p class="night-discount"></p>
+              <div class="offer-art" aria-hidden="true"><img alt="" decoding="async" width="600" height="180"></div>
+              <div class="night-info">
+                <h3 class="offer-name"></h3>
+                <p class="night-prices"><span class="night-price"></span> <s class="night-original"></s></p>
+              </div>
+            </div>
           </div>
         </li>
       </template>
 
       <template id="bundle-template">
-        <article class="bundle">
-          <img alt="" decoding="async" width="1200" height="500">
-          <div class="page bundle-details">
-            <p class="bundle-kicker" aria-hidden="true">Lote destacado</p>
+        <article class="bundle" role="tabpanel">
+          <img class="bundle-art" alt="" decoding="async" width="1200" height="500">
+          <div class="bundle-copy">
+            <p class="bundle-kicker"><span>Destacado</span><span class="bundle-kicker-bar" aria-hidden="true"></span><span class="bundle-time"></span></p>
             <h3></h3>
-            <dl class="bundle-stats">
-              <div><dt>Precio del lote</dt><dd class="bundle-price"></dd></div>
-              <div><dt>Expira en</dt><dd class="bundle-time"></dd></div>
-            </dl>
+            <p class="bundle-type">Lote</p>
+            <a class="bundle-open" href="#tienda">Ver contenido <span aria-hidden="true">›</span></a>
           </div>
+          <p class="bundle-price"></p>
         </article>
       </template>
     </main>
 
     <footer class="page footer">
-      <p id="connection-tip">Para consultar tu tienda, inicia sesión en Riot Client o conecta una sesión guardada en Cuentas.</p>
+      <p id="connection-tip">Rotación actualiza la tienda sola cuando cambia.</p>
       <p class="attribution">Visor independiente <span aria-hidden="true">/</span> <a href="https://valorant-api.com/">Catálogo de Valorant-API</a></p>
     </footer>
   </body>

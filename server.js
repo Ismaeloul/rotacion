@@ -5,17 +5,20 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { accountFields, openAccounts } from './src/accounts.js';
 import { openMail } from './src/mail.js';
-import { defaultRegion, getLiveRotation, getLocalRiotKey, localRiotSession, openRiotClient, riotKey } from './src/riot.js';
+import { defaultRegion, getInventory, getProgress, getLiveRotation, getLocalRiotKey, localRiotSession, openRiotClient, riotKey } from './src/riot.js';
 import { parseCookieInput, reauthorize } from './src/riot-auth.js';
 import { loadSessionKey, openSessions } from './src/sessions.js';
-import { decorateSavedRotation, demoRotation, getBundleCatalog, getFavoriteSkins, getPackCatalog, isUuid, ShopError } from './src/store.js';
+import { decorateProgress } from './src/progress.js';
+import { decorateInventory, decorateSavedRotation, demoRotation, getBundleCatalog, getFavoriteSkins, getPackCatalog, getPricedPack, getSkinMedia, isUuid, ShopError } from './src/store.js';
 import { thumbnailReader } from './src/thumbnails.js';
 
 const port = Number(process.env.PORT ?? 8787);
 // On a PC Rotación only answers on 127.0.0.1. Behind Umbrel's sign-in proxy it
 // listens on the container network (ROTACION_HOST) and accepts any Host header
 // (ROTACION_ALLOWED_HOSTS="*"), because the proxy decides who gets through.
-const listenHost = process.env.ROTACION_HOST ?? '127.0.0.1';
+// Several addresses can be given separated by commas (e.g. 127.0.0.1 and a
+// Tailscale address for testing from a phone).
+const [listenHost, ...extraHosts] = (process.env.ROTACION_HOST ?? '127.0.0.1').split(',').map((host) => host.trim()).filter(Boolean);
 const allowedHosts = process.env.ROTACION_ALLOWED_HOSTS ?? '';
 const hosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`, ...allowedHosts.split(',').map((host) => host.trim()).filter(Boolean)]);
 const anyHost = hosts.has('*');
@@ -36,7 +39,21 @@ const staticFiles = new Map(await Promise.all([
   ['/skin-controls.js', 'skin-controls.js', 'text/javascript; charset=utf-8'],
   ['/mail-settings.js', 'mail-settings.js', 'text/javascript; charset=utf-8'],
   ['/saved-session.js', 'saved-session.js', 'text/javascript; charset=utf-8'],
+  ['/tiers.js', 'tiers.js', 'text/javascript; charset=utf-8'],
+  ['/bundle-view.js', 'bundle-view.js', 'text/javascript; charset=utf-8'],
+  ['/catalog.css', 'catalog.css', 'text/css; charset=utf-8'],
+  ['/pass.css', 'pass.css', 'text/css; charset=utf-8'],
+  ['/skin-viewer.css', 'skin-viewer.css', 'text/css; charset=utf-8'],
+  ['/skin-viewer.js', 'skin-viewer.js', 'text/javascript; charset=utf-8'],
+  ['/pass-view.js', 'pass-view.js', 'text/javascript; charset=utf-8'],
+  ['/shop.css', 'shop.css', 'text/css; charset=utf-8'],
   ['/styles.css', 'styles.css', 'text/css; charset=utf-8'],
+  ['/app.js', 'app.js', 'text/javascript; charset=utf-8'],
+  ['/manifest.webmanifest', 'manifest.webmanifest', 'application/manifest+json; charset=utf-8'],
+  ['/icons/icon-192.png', 'icons/icon-192.png', 'image/png'],
+  ['/icons/icon-512.png', 'icons/icon-512.png', 'image/png'],
+  ['/icons/maskable-512.png', 'icons/maskable-512.png', 'image/png'],
+  ['/icons/apple-touch-icon.png', 'icons/apple-touch-icon.png', 'image/png'],
   ['/fonts/barlow-condensed-700.woff2', 'fonts/barlow-condensed-700.woff2', 'font/woff2'],
   ['/fonts/plus-jakarta-sans.woff2', 'fonts/plus-jakarta-sans.woff2', 'font/woff2'],
   ['/fonts/jetbrains-mono-600.woff2', 'fonts/jetbrains-mono-600.woff2', 'font/woff2'],
@@ -156,11 +173,12 @@ async function checkAlerts() {
   }
 }
 
-const server = createServer({ requestTimeout: 15_000, headersTimeout: 10_000 }, async (req, res) => {
+const serverOptions = { requestTimeout: 15_000, headersTimeout: 10_000 };
+const server = createServer(serverOptions, async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
-  res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' https://media.valorant-api.com; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+  res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' https://media.valorant-api.com; media-src https://valorant.dyn.riotcdn.net; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
   if (!req.headers.host || (!anyHost && !hosts.has(req.headers.host))) return sendJson(res, 403, { error: 'Abre el visor desde este PC.' });
 
   const [path, query] = req.url.split('?', 2);
@@ -216,10 +234,17 @@ const server = createServer({ requestTimeout: 15_000, headersTimeout: 10_000 }, 
       res.setHeader('Cache-Control', 'public, max-age=300');
       return sendJson(res, 200, new URLSearchParams(query).get('resumen') === '1' ? summaries : packs);
     }
+    if (req.method === 'GET' && path.startsWith('/api/skins/')) {
+      const id = path.slice('/api/skins/'.length).toLowerCase();
+      const skin = isUuid(id) ? await getSkinMedia(id) : null;
+      if (!skin) throw new ShopError(404, 'Esa skin no está en el catálogo.');
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      return sendJson(res, 200, skin);
+    }
     if (req.method === 'GET' && path.startsWith('/api/catalogo/')) {
       const id = path.slice('/api/catalogo/'.length);
       if (!isUuid(id)) throw new ShopError(404, 'Ese pack no está en el catálogo.');
-      const pack = (await getPackCatalog()).byId.get(id.toLowerCase());
+      const pack = await getPricedPack(id.toLowerCase());
       if (!pack) throw new ShopError(404, 'Ese pack no está en el catálogo.');
       res.setHeader('Cache-Control', 'public, max-age=300');
       return sendJson(res, 200, pack);
@@ -241,10 +266,26 @@ const server = createServer({ requestTimeout: 15_000, headersTimeout: 10_000 }, 
       return sendJson(res, 201, publicView(await accounts.link(key, fields)));
     }
 
-    const accountRoute = /^\/api\/cuentas\/([a-f0-9-]{36})(?:\/(tienda|favoritos|sesion))?$/.exec(path);
+    const accountRoute = /^\/api\/cuentas\/([a-f0-9-]{36})(?:\/(tienda|favoritos|sesion|inventario|progreso))?$/.exec(path);
     if (accountRoute) {
       const [, id, shopSuffix] = accountRoute;
       if (req.method === 'GET' && shopSuffix === 'tienda') return sendJson(res, 200, await decorateSavedRotation(accounts.get(id).rotation));
+      if (req.method === 'GET' && shopSuffix === 'inventario') return sendJson(res, 200, await decorateInventory(accounts.get(id).inventory));
+      if (req.method === 'POST' && shopSuffix === 'inventario') {
+        requireLocalOrigin(req);
+        const account = accounts.get(id);
+        const inventory = await getInventory(account.region, account.riotKey, () => riotSessionFor(account));
+        await accounts.saveInventory(id, inventory);
+        return sendJson(res, 200, await decorateInventory(inventory));
+      }
+      if (req.method === 'GET' && shopSuffix === 'progreso') return sendJson(res, 200, await decorateProgress(accounts.get(id).progress));
+      if (req.method === 'POST' && shopSuffix === 'progreso') {
+        requireLocalOrigin(req);
+        const account = accounts.get(id);
+        const progress = await getProgress(account.region, account.riotKey, () => riotSessionFor(account));
+        await accounts.saveProgress(id, progress);
+        return sendJson(res, 200, await decorateProgress(progress));
+      }
       if (req.method === 'GET' && shopSuffix === 'favoritos') return sendJson(res, 200, await getFavoriteSkins(accounts.get(id).favorites));
       if (req.method === 'PUT' && shopSuffix === 'favoritos') {
         requireLocalOrigin(req);
@@ -291,5 +332,8 @@ server.listen(port, listenHost, () => {
   console.log(listenHost === '127.0.0.1' ? `Rotación está disponible en http://127.0.0.1:${port}` : `Rotación escucha en ${listenHost}:${port}`);
   void checkAlerts();
 });
+for (const host of extraHosts) {
+  createServer(serverOptions, server.listeners('request')[0]).listen(port, host, () => console.log(`Rotación escucha también en ${host}:${port}`));
+}
 const alertTimer = setInterval(checkAlerts, alertInterval).unref();
 server.once('close', () => clearInterval(alertTimer));

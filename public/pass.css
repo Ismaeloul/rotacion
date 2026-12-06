@@ -1,0 +1,169 @@
+/* Battle pass page and the wallet balance in the header. Loaded after catalog.css. */
+
+/* ---------- Header balance ---------- */
+.wallet-button {
+  display: inline-flex;
+  align-items: center;
+  gap: .8rem;
+  min-block-size: 2.75rem;
+  padding: .3rem .9rem;
+  color: var(--ink);
+  background: #141822;
+  border: 1px solid var(--line);
+  clip-path: polygon(.5rem 0, 100% 0, calc(100% - .5rem) 100%, 0 100%);
+  font: 600 .84rem/1 var(--mono);
+  text-decoration: none;
+  transition: border-color .2s, background .2s;
+}
+.wallet-button:hover, .wallet-button[aria-current='page'] { background: #1b2030; border-color: #586176; }
+.wallet-amount { display: inline-flex; align-items: center; gap: .35rem; }
+.wallet-icon { inline-size: 1rem; block-size: 1rem; }
+
+/* ---------- Hero: pass name, level and meter ---------- */
+.pass-hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 1.1rem;
+  padding: clamp(1.4rem, 3vw, 2.2rem);
+  overflow: hidden;
+  background: linear-gradient(120deg, #1a1f2c 0%, #121620 55%, #1d1220 100%);
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--accent);
+}
+.pass-hero::after {
+  content: '';
+  position: absolute;
+  inset: -40% -10% auto auto;
+  z-index: -1;
+  inline-size: 26rem;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, #ff465530, transparent 65%);
+}
+.pass-eyebrow { display: flex; align-items: center; gap: .7rem; color: var(--muted); font-size: .76rem; font-weight: 750; letter-spacing: .2em; text-transform: uppercase; }
+.pass-badge { padding: .2rem .55rem; color: #c9cfdb; border: 1px solid #586176; font-size: .64rem; letter-spacing: .14em; }
+.pass-badge[data-premium='true'] { color: #1a1204; background: #ffd27b; border-color: #ffd27b; }
+.pass-hero h1 { font: 700 clamp(2.3rem, 5.5vw, 4rem)/.9 var(--display); text-transform: uppercase; animation: title-in .8s var(--ease-out) both; }
+
+.pass-level { display: flex; align-items: end; flex-wrap: wrap; gap: .8rem 2rem; }
+.pass-level-number { display: flex; align-items: baseline; gap: .45rem; }
+.pass-level-label { color: var(--muted); font-size: .76rem; font-weight: 750; letter-spacing: .2em; text-transform: uppercase; }
+#pass-level-value { font: 700 clamp(3.6rem, 9vw, 5.4rem)/.8 var(--display); color: #fff; }
+.pass-level-total { color: var(--muted); font-size: .85rem; font-weight: 650; }
+.pass-meter { flex: 1 1 16rem; display: grid; gap: .45rem; padding-block-end: .35rem; }
+.pass-meter-track { block-size: .55rem; background: #0b0e14; border: 1px solid var(--line); overflow: hidden; }
+.pass-meter-fill {
+  display: block;
+  block-size: 100%;
+  background: linear-gradient(90deg, #bd0c2d, var(--accent) 70%, #ff8c95);
+  transform: scaleX(var(--fill, 0));
+  transform-origin: left;
+  transition: transform .9s var(--ease-out);
+}
+.pass-meter-text { color: var(--muted); font: 600 .8rem/1.3 var(--mono); }
+
+.pass-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .6rem; }
+.pass-stat { padding: .7rem .85rem; background: #0b0e1499; border: 1px solid #2d354899; }
+.pass-stat dt { color: var(--muted); font-size: .68rem; font-weight: 750; letter-spacing: .16em; text-transform: uppercase; }
+.pass-stat dd { display: grid; margin-block-start: .2rem; font: 700 1.35rem/1.15 var(--display); letter-spacing: .02em; }
+.pass-stat-note { color: var(--muted); font: 500 .78rem/1.4 'Plus Jakarta Sans', sans-serif; letter-spacing: 0; }
+
+/* ---------- Wallet ---------- */
+.wallet-panel { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .8rem 1.5rem; margin-block: 1rem 1.6rem; }
+.wallet-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, auto)); gap: .6rem; }
+.wallet-item {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: .55rem;
+  padding: .55rem 1rem .55rem .75rem;
+  background: #121722;
+  border: 1px solid var(--line);
+  clip-path: polygon(.5rem 0, 100% 0, calc(100% - .5rem) 100%, 0 100%);
+}
+.wallet-item-icon { grid-row: span 2; inline-size: 1.7rem; block-size: 1.7rem; }
+.wallet-item-value { font: 600 1.05rem/1.1 var(--mono); }
+.wallet-item-name { color: var(--muted); font-size: .7rem; letter-spacing: .04em; }
+.wallet-meta { display: flex; align-items: center; gap: .9rem; }
+
+/* ---------- Rewards by chapter ---------- */
+.pass-rewards { display: grid; gap: .7rem; }
+.pass-chapter { background: #10141c; border: 1px solid var(--line); }
+.pass-chapter[data-current='true'] { border-color: #ff465599; }
+.pass-chapter-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-block-size: 3.2rem;
+  padding: .5rem 1rem;
+  cursor: pointer;
+  list-style: none;
+}
+.pass-chapter-head::-webkit-details-marker { display: none; }
+.pass-chapter-head::after { content: ''; inline-size: .5rem; block-size: .5rem; margin-inline-start: .2rem; border: solid var(--muted); border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -.15rem; transition: rotate .2s; }
+.pass-chapter[open] > .pass-chapter-head::after { rotate: 225deg; translate: 0 .1rem; }
+.pass-chapter-name { font: 700 1.25rem/1 var(--display); letter-spacing: .04em; text-transform: uppercase; }
+.pass-chapter[data-current='true'] .pass-chapter-name { color: var(--accent); }
+.pass-chapter-levels { color: var(--muted); font-size: .78rem; }
+.pass-chapter-done { margin-inline-start: auto; color: var(--muted); font: 600 .78rem/1 var(--mono); }
+
+.reward-grid { list-style: none; margin: 0; padding: 0 1rem 1rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); gap: .6rem; }
+.reward {
+  --tier: #586176;
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto auto 1fr;
+  gap: .2rem;
+  min-inline-size: 0;
+  padding: .55rem .6rem .65rem;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--tier) 22%, #161a24), #131720 70%);
+  border: 1px solid color-mix(in srgb, var(--tier) 45%, transparent);
+  animation: rise-in .45s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 25ms);
+}
+.reward[data-free='true'] { --tier: #6d7a92; }
+.reward-art { display: grid; place-items: center; block-size: 5rem; margin-block-end: .3rem; overflow: hidden; }
+.reward-image { max-inline-size: 100%; max-block-size: 5rem; object-fit: contain; }
+.reward[data-kind='currency'] .reward-image, .reward[data-kind='buddy'] .reward-image { max-block-size: 3.6rem; }
+.reward-title-text { padding: .35rem .5rem; color: #ffd27b; border: 1px solid #ffd27b55; font-size: .78rem; font-weight: 700; text-align: center; overflow-wrap: anywhere; }
+.reward-tags { display: flex; flex-wrap: wrap; gap: .25rem; }
+.reward-level { color: var(--muted); font: 600 .7rem/1.5 var(--mono); }
+.reward-tag { padding: 0 .35rem; color: #c9cfdb; border: 1px solid #586176; font-size: .58rem; font-weight: 760; letter-spacing: .1em; line-height: 1.6; text-transform: uppercase; }
+.reward-tag-earned { color: #04140d; background: #2fbf86; border-color: #2fbf86; }
+.reward-tag-locked { color: #ffd27b; border-color: #ffd27b88; }
+.reward-name { font-size: .84rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.reward-type { align-self: end; color: var(--muted); font-size: .68rem; letter-spacing: .04em; }
+.reward[data-state='earned'] .reward-art { opacity: .55; }
+.reward[data-state='locked'] { filter: saturate(.35); }
+.reward[data-state='locked'] .reward-art { opacity: .4; }
+.reward[data-state='next'] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 22px -6px var(--accent); }
+.reward[data-state='next']::before {
+  content: 'Siguiente';
+  position: absolute;
+  inset: -.55rem auto auto .6rem;
+  padding: .05rem .4rem;
+  color: #fff;
+  background: var(--accent);
+  font-size: .56rem;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+@media (width <= 40rem) {
+  .wallet-button { gap: .55rem; padding-inline: .7rem; font-size: .76rem; }
+  .wallet-amount[data-currency='radianite'] { display: none; }
+  /* With the balance and the night market both up, the account keeps only its initial. */
+  .top-actions:has(.wallet-button:not([hidden])):has(.night-button:not([hidden])) .account-button-name { display: none; }
+  .pass-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pass-stat dd { font-size: 1.15rem; }
+  .wallet-panel { align-items: stretch; flex-direction: column; }
+  .wallet-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+  .wallet-item { grid-template-columns: auto 1fr; padding: .5rem .55rem; }
+  .wallet-item-icon { grid-row: auto; inline-size: 1.15rem; block-size: 1.15rem; }
+  .wallet-item-value { font-size: .9rem; }
+  .wallet-item-name { grid-column: 1 / -1; font-size: .62rem; }
+  .wallet-meta { justify-content: space-between; }
+  .reward-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-inline: .6rem; padding-block-end: .7rem; }
+  .pass-chapter-head { padding-inline: .7rem; }
+}

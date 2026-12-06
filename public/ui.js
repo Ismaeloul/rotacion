@@ -1,7 +1,11 @@
 import { createSkinsView } from './skins.js';
-import { favoriteControl, qualityBadge, updateFavoriteControl } from './skin-controls.js';
+import { favoriteControl, updateFavoriteControl } from './skin-controls.js';
 import { createMailSettings } from './mail-settings.js';
 import { createSavedSessionForm } from './saved-session.js';
+import { iconImage, paintTier, pointsIcon, priceLine, setArt, tierIcon, viewControl } from './tiers.js';
+import { createSkinViewer } from './skin-viewer.js';
+import { createBundleView } from './bundle-view.js';
+import { createPassView } from './pass-view.js';
 
 const byId = (id) => document.getElementById(id);
 const offers = byId('offers');
@@ -11,14 +15,20 @@ const featured = byId('featured');
 const bundles = byId('bundles');
 const bundleChoices = byId('bundle-choices');
 const bundlesEmpty = byId('bundles-empty');
+const nightOffers = byId('night-offers');
+const nightCountdown = byId('night-countdown');
+const nightHidden = byId('night-hidden');
 const clock = byId('countdown');
 const reset = byId('reset-at');
-const form = byId('connection');
-const shopAccount = byId('shop-account');
-const shopAccountField = byId('shop-account-field');
 const shopSignIn = byId('shop-sign-in');
-const submit = byId('sync');
 const feedback = byId('feedback');
+const accountButton = byId('account-button');
+const accountMenu = byId('account-menu');
+const accountOptions = byId('account-options');
+const nightButton = byId('night-button');
+const nightReveal = byId('night-reveal-all');
+const shopPages = ['tienda', 'mercado', 'lote'];
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const accountList = byId('account-list');
 const accountsEmpty = byId('accounts-empty');
 const accountForm = byId('account-form');
@@ -37,6 +47,7 @@ const preferenceKey = 'rotacion.activeAccount';
 let rotation;
 let bundleClocks = [];
 let selectedBundle;
+let activeAccountId = '';
 let profiles = [];
 let editingId;
 let linkProof;
@@ -70,7 +81,7 @@ const send = (path, method, body) => load(path, {
 });
 
 function viewedAccount() {
-  return profiles.find((profile) => profile.id === shopAccount.value);
+  return profiles.find((profile) => profile.id === activeAccountId);
 }
 
 function rememberAccount(id) {
@@ -96,13 +107,18 @@ function saveFavorite(id, skinId, selected) {
   return saved;
 }
 
-const skinsView = createSkinsView({ load, saveFavorite, currentAccount: viewedAccount });
+const skinsView = createSkinsView({
+  load, send, saveFavorite, currentAccount: viewedAccount, currentRotation: () => rotation,
+});
+const bundleView = createBundleView({ load, saveFavorite });
+createSkinViewer({ load });
+const passView = createPassView({ load, send, currentAccount: viewedAccount });
 const mailSettings = createMailSettings({ load, send, currentAccount: viewedAccount });
 const savedSessionForm = createSavedSessionForm({
   send,
   onSaved(saved, created) {
     profiles = created ? [...profiles, saved] : profiles.map((profile) => profile.id === saved.id ? saved : profile);
-    renderAccounts(created ? saved.id : shopAccount.value);
+    renderAccounts(created ? saved.id : activeAccountId);
     if (created) goToShop(saved.id);
   },
 });
@@ -120,23 +136,40 @@ async function forgetSession(profile, button) {
   }
 }
 
+async function openBundleView() {
+  if (!rotation) {
+    bundleView.clear(shopBusy ? 'Cargando la tienda…' : 'Abre la tienda para ver sus lotes.');
+    return;
+  }
+  const bundle = rotation.bundles?.find(({ id }) => id === activeDetail);
+  const account = rotation.source === 'riot' ? viewedAccount() : null;
+  const time = await bundleView.open(bundle, account, () => skinsView.ownedSkins(account));
+  bundleClocks = bundleClocks.filter(({ card }) => card.id !== 'lote');
+  if (time && bundle) bundleClocks.push({ card: byId('lote'), deadline: bundle.expiresAt, time, format: 'long' });
+  updateClock();
+}
+
 function renderPageContent() {
+  if (activePage === 'lote') void openBundleView();
   if (activePage === 'skins') void skinsView.open(activeDetail);
   if (activePage === 'avisos') void mailSettings.open();
+  if (activePage === 'pase') void passView.open();
 }
 
 function navigate(focus = false) {
   const [page, detail] = location.hash.slice(1).split('/');
-  const pages = ['tienda', 'skins', 'avisos', 'cuentas'];
+  const pages = ['tienda', 'mercado', 'lote', 'skins', 'pase', 'avisos', 'cuentas'];
   activePage = pages.includes(page) ? page : 'tienda';
   activeDetail = detail;
   for (const id of pages) {
     byId(id).hidden = id !== activePage;
-    document.querySelector(`.navigation-links a[href="#${id}"]`).setAttribute('aria-current', id === activePage ? 'page' : 'false');
+    const current = id === activePage || (id === 'tienda' && activePage === 'lote');
+    document.querySelector(`.navigation-links a[href="#${id}"]`)?.setAttribute('aria-current', current ? 'page' : 'false');
   }
+  nightButton.setAttribute('aria-current', activePage === 'mercado' ? 'page' : 'false');
   setShopControls();
   if (initialized && activePage === 'cuentas') void detectRiotSession();
-  if (activePage === 'tienda' && shopNeedsLoad) void viewAccount();
+  if (shopPages.includes(activePage) && shopNeedsLoad) void viewAccount();
   else {
     renderPageContent();
     updateClock();
@@ -149,15 +182,27 @@ function navigate(focus = false) {
 
 window.addEventListener('hashchange', () => navigate(true));
 
+// 16:17:33:04 for bundles (days first, as in the game), 22:32:59 for offers.
+function clockText(milliseconds, withDays) {
+  const total = Math.max(0, Math.ceil(milliseconds / 1000));
+  const days = Math.floor(total / 86_400);
+  const hours = withDays ? Math.floor(total % 86_400 / 3600) : Math.floor(total / 3600);
+  const parts = [...(withDays ? [days] : []), hours, Math.floor(total % 3600 / 60), total % 60];
+  return parts.map((value) => String(value).padStart(2, '0')).join(':');
+}
+
+function longClock(milliseconds) {
+  const minutes = Math.max(0, Math.ceil(milliseconds / 60_000));
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor(minutes % 1440 / 60);
+  return days > 0 ? `${days} d ${hours} h` : hours > 0 ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
+}
+
 function updateClock() {
-  if (!rotation || activePage !== 'tienda') return;
+  if (!rotation || !shopPages.includes(activePage)) return;
   const now = Date.now();
-  const seconds = Math.max(0, Math.ceil((rotation.expiresAt - now) / 1000));
-  const expired = seconds === 0;
-  const hh = Math.floor(seconds / 3600);
-  const mm = Math.floor(seconds % 3600 / 60);
-  const ss = seconds % 60;
-  const clockLabel = expired ? 'Caducada' : [hh, mm, ss].map((value) => String(value).padStart(2, '0')).join(':');
+  const expired = rotation.expiresAt <= now;
+  const clockLabel = expired ? 'Caducada' : clockText(rotation.expiresAt - now, false);
   if (clock.textContent !== clockLabel) clock.textContent = clockLabel;
   if (offers.dataset.expired !== String(expired)) offers.dataset.expired = String(expired);
 
@@ -165,98 +210,203 @@ function updateClock() {
   const demoMode = rotation.source === 'demo';
   const type = demoMode ? 'demo' : expired ? 'expired' : 'riot';
   const label = demoMode ? 'Datos de ejemplo'
-    : `${expired ? 'Rotación caducada' : 'Actualizado'} · ${account?.alias ?? 'Riot'}`;
+    : expired ? 'Esperando la rotación nueva…' : `${account?.alias ?? 'Riot'} · actualizada ${date.format(rotation.fetchedAt)}`;
   if (source.dataset.type !== type) source.dataset.type = type;
   if (source.textContent !== label) source.textContent = label;
 
-  for (const { card, deadline, time } of bundleClocks) {
+  for (const { card, deadline, time, format } of bundleClocks) {
     const remaining = deadline - now;
-    const minutes = Math.ceil(remaining / 60_000);
-    const days = Math.floor(minutes / 1440);
-    const hours = Math.floor(minutes % 1440 / 60);
     const elapsed = remaining <= 0;
-    const summary = days > 0 ? `${days} d ${hours} h` : hours > 0 ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
-    const label = elapsed ? 'Caducado' : summary;
+    const label = elapsed ? 'Terminado' : format === 'long' ? longClock(remaining) : clockText(remaining, true);
     if (time.textContent !== label) time.textContent = label;
     if (card.dataset.expired !== String(elapsed)) card.dataset.expired = String(elapsed);
   }
+}
+
+function selectBundle(index, { focus = false } = {}) {
+  const cards = [...bundles.children];
+  const tabs = [...bundleChoices.children];
+  if (!cards[index]) return;
+  selectedBundle = cards[index].dataset.bundle;
+  cards.forEach((card, cardIndex) => {
+    card.dataset.active = String(cardIndex === index);
+    card.inert = cardIndex !== index;
+  });
+  tabs.forEach((tab, tabIndex) => {
+    tab.setAttribute('aria-selected', String(tabIndex === index));
+    tab.tabIndex = tabIndex === index ? 0 : -1;
+    // Restart the progress line that moves the carousel on by itself.
+    const bar = tab.querySelector('.bundle-tab-progress');
+    bar.replaceWith(bar.cloneNode());
+  });
+  tabs[index]?.querySelector('.bundle-tab-progress').addEventListener('animationend', () => {
+    if (!featured.matches(':hover, :focus-within') && !document.hidden) selectBundle((index + 1) % tabs.length);
+  }, { once: true });
+  if (focus) tabs[index]?.focus();
 }
 
 function renderBundles(data) {
   featured.hidden = false;
   bundleClocks = [];
   const entries = data.bundles ?? [];
-  if (!entries.some((bundle) => bundle.id === selectedBundle)) selectedBundle = entries[0]?.id;
-
   const cards = entries.map((bundle, index) => {
     const card = byId('bundle-template').content.firstElementChild.cloneNode(true);
     card.id = `bundle-${index}`;
-    card.hidden = bundle.id !== selectedBundle;
+    card.dataset.bundle = bundle.id;
     card.querySelector('h3').textContent = bundle.name ?? 'Lote destacado';
-    card.querySelector('.bundle-price').textContent = bundle.price === null ? 'Precio no disponible' : `${number.format(bundle.price)} PV`;
-    const img = card.querySelector('img');
+    const price = card.querySelector('.bundle-price');
+    if (bundle.price === null) price.textContent = 'Precio no disponible';
+    else price.append(iconImage(pointsIcon, 'points-icon', 'PV'), number.format(bundle.price));
+    const img = card.querySelector('.bundle-art');
     if (bundle.image) {
-      img.fetchPriority = card.hidden ? 'low' : 'high';
-      if (card.hidden) img.loading = 'lazy';
       img.src = bundle.image;
       img.addEventListener('error', () => img.remove(), { once: true });
     } else {
       img.remove();
     }
-
+    const open = card.querySelector('.bundle-open');
+    open.href = `#lote/${bundle.id}`;
+    open.setAttribute('aria-label', `Ver el contenido de ${bundle.name ?? 'este lote'}`);
     const time = card.querySelector('.bundle-time');
-    if (bundle.expiresAt === null) {
-      time.textContent = 'Sin fecha de fin disponible';
-    } else {
+    if (bundle.expiresAt === null) time.textContent = 'Sin fecha de fin';
+    else {
       time.title = date.format(bundle.expiresAt);
       bundleClocks.push({ card, deadline: bundle.expiresAt, time });
     }
     return card;
   });
   bundles.replaceChildren(...cards);
-  const choices = entries.length > 1 ? entries.map((bundle, index) => {
-    const choice = document.createElement('button');
-    choice.type = 'button';
-    choice.textContent = bundle.name ?? `Lote ${index + 1}`;
-    choice.setAttribute('aria-controls', cards[index].id);
-    choice.setAttribute('aria-pressed', String(bundle.id === selectedBundle));
-    choice.addEventListener('click', () => {
-      selectedBundle = bundle.id;
-      const image = cards[index].querySelector('img');
-      if (image) {
-        image.fetchPriority = 'high';
-        image.loading = 'eager';
-      }
-      cards.forEach((card, cardIndex) => { card.hidden = cardIndex !== index; });
-      choices.forEach((button, buttonIndex) => button.setAttribute('aria-pressed', String(buttonIndex === index)));
+
+  const tabs = entries.length > 1 ? entries.map((bundle, index) => {
+    const tab = document.createElement('button');
+    tab.type = 'button';
+    tab.className = 'bundle-tab';
+    tab.setAttribute('role', 'tab');
+    tab.setAttribute('aria-controls', cards[index].id);
+    tab.append(bundle.name ?? `Lote ${index + 1}`);
+    const progress = document.createElement('span');
+    progress.className = 'bundle-tab-progress';
+    progress.setAttribute('aria-hidden', 'true');
+    tab.append(progress);
+    tab.addEventListener('click', () => selectBundle(index));
+    tab.addEventListener('keydown', (event) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+      if (step) selectBundle((index + step + entries.length) % entries.length, { focus: true });
     });
-    return choice;
+    return tab;
   }) : [];
-  bundleChoices.replaceChildren(...choices);
-  bundleChoices.hidden = choices.length === 0;
+  bundleChoices.replaceChildren(...tabs);
+  bundleChoices.hidden = tabs.length === 0;
+  const start = Math.max(0, entries.findIndex((bundle) => bundle.id === selectedBundle));
+  selectBundle(start);
   bundlesEmpty.hidden = cards.length > 0;
   if (!cards.length) {
     bundlesEmpty.textContent = data.bundles ? 'No hay lotes destacados en esta rotación.' : 'Riot no devolvió los lotes destacados.';
   }
 }
 
+const points = (value) => `${number.format(value)} PV`;
+
+// The night market is only shown while Riot reports one and it has not ended.
+function nightKey(market) {
+  return `rotacion.night.${activeAccountId}.${Math.round(market.expiresAt / 3_600_000)}`;
+}
+
+function revealedNight(market) {
+  try { return new Set(JSON.parse(localStorage.getItem(nightKey(market)) ?? '[]')); }
+  catch { return new Set(); }
+}
+
+function flipNight(card, market, { focus = false } = {}) {
+  if (card.dataset.revealed === 'true') return;
+  card.dataset.revealed = 'true';
+  card.classList.add('is-flipping');
+  card.querySelector('.night-back').inert = true;
+  card.querySelector('.night-front').inert = false;
+  const revealed = revealedNight(market);
+  revealed.add(card.dataset.offer);
+  try { localStorage.setItem(nightKey(market), JSON.stringify([...revealed])); }
+  catch { /* Revealing still works for this visit. */ }
+  if (focus) card.querySelector('.night-front').focus({ preventScroll: true });
+  nightReveal.hidden = !nightOffers.querySelector('.night-card:not([data-revealed="true"])');
+}
+
+// The night market has its own page, reached from the moon button. Cards the
+// player has not revealed in the game start face down and flip on click.
+function renderNightMarket(data, account) {
+  const market = data.nightMarket;
+  const active = Boolean(market && market.expiresAt > Date.now());
+  nightButton.hidden = !active;
+  if (!active) {
+    nightOffers.replaceChildren();
+    nightReveal.hidden = true;
+    nightHidden.hidden = false;
+    nightHidden.textContent = 'Ahora mismo no hay mercado nocturno. El botón aparecerá arriba cuando Riot lo abra.';
+    nightCountdown.textContent = '—';
+    return;
+  }
+  const revealed = revealedNight(market);
+  const cards = market.offers.map((offer, index) => {
+    const card = byId('night-template').content.firstElementChild.cloneNode(true);
+    const front = card.querySelector('.night-front');
+    const back = card.querySelector('.night-back');
+    card.dataset.offer = offer.id;
+    paintTier(front, offer.tier, index);
+    card.style.setProperty('--i', index);
+    front.tabIndex = -1;
+    front.querySelector('.offer-name').textContent = offer.name ?? 'Skin sin ficha';
+    const open = viewControl({ id: offer.skinId, name: offer.name });
+    if (open) front.append(open);
+    front.querySelector('.night-discount').textContent = offer.discountPercent === null ? '' : `−${offer.discountPercent}%`;
+    const now = offer.discountedPrice ?? offer.price;
+    priceLine(front.querySelector('.night-price'), now, null);
+    const icon = tierIcon(offer.tier);
+    if (icon) front.append(iconImage(icon, 'tier-icon night-tier', offer.tier.name));
+    const original = front.querySelector('.night-original');
+    if (offer.price !== null && offer.discountedPrice !== null && offer.discountedPrice < offer.price) {
+      original.textContent = number.format(offer.price);
+      original.setAttribute('aria-label', `antes ${points(offer.price)}`);
+    } else {
+      original.remove();
+    }
+    const star = favoriteControl({ id: offer.skinId, name: offer.name ?? 'esta skin' }, account, saveFavorite, (message) => showStatus(message, true));
+    if (star) front.append(star);
+    setArt(front, offer.image);
+    back.setAttribute('aria-label', `Revelar la oferta ${index + 1} del mercado nocturno`);
+    back.addEventListener('click', () => flipNight(card, market, { focus: true }));
+    const shown = offer.seen || revealed.has(offer.id);
+    card.dataset.revealed = String(shown);
+    back.inert = shown;
+    front.inert = !shown;
+    return card;
+  });
+  nightOffers.replaceChildren(...cards);
+  nightReveal.hidden = !cards.some((card) => card.dataset.revealed !== 'true');
+  nightReveal.onclick = () => {
+    const hidden = cards.filter((card) => card.dataset.revealed !== 'true');
+    hidden.forEach((card, order) => setTimeout(() => flipNight(card, market), reducedMotion.matches ? 0 : order * 140));
+    nightReveal.hidden = true;
+
+  };
+  nightHidden.hidden = cards.length > 0;
+  nightHidden.textContent = 'Riot no devolvió las ofertas de tu mercado nocturno.';
+  nightCountdown.title = date.format(market.expiresAt);
+  bundleClocks.push({ card: byId('mercado'), deadline: market.expiresAt, time: nightCountdown, format: 'long' });
+}
+
 function render(data) {
   rotation = data;
   const account = data.source === 'riot' ? viewedAccount() : null;
-  const cards = data.offers.map((offer) => {
+  const cards = data.offers.map((offer, index) => {
     const card = byId('offer-template').content.firstElementChild.cloneNode(true);
-    card.querySelector('h3').textContent = offer.name ?? 'Skin sin ficha';
-    card.querySelector('.offer-info').append(qualityBadge(offer.tier));
-    card.querySelector('.price').textContent = offer.price === null ? 'Precio no disponible' : `${number.format(offer.price)} PV`;
+    paintTier(card, offer.tier, index);
+    card.querySelector('.offer-name').textContent = offer.name ?? 'Skin sin ficha';
+    const open = viewControl({ id: offer.skinId, name: offer.name });
+    if (open) card.append(open);
+    priceLine(card.querySelector('.offer-price'), offer.price, offer.tier);
     const star = favoriteControl({ id: offer.skinId, name: offer.name ?? 'esta skin' }, account, saveFavorite, (message) => showStatus(message, true));
     if (star) card.append(star);
-    const img = card.querySelector('img');
-    if (offer.image) {
-      img.src = offer.image;
-      img.addEventListener('error', () => img.remove(), { once: true });
-    } else {
-      img.remove();
-    }
+    setArt(card, offer.image);
     return card;
   });
   offers.replaceChildren(...cards);
@@ -265,39 +415,43 @@ function render(data) {
   source.hidden = false;
   reset.textContent = data.source === 'demo' ? 'Cuenta atrás de ejemplo' : `Cambio previsto ${date.format(data.expiresAt)}`;
   renderBundles(data);
+  renderNightMarket(data, account);
+  if (activePage === 'lote') void openBundleView();
   updateClock();
 }
 
 function setShopControls() {
-  const storePage = activePage === 'tienda';
-  const signedIn = Boolean(viewedAccount());
-  shopAccountField.hidden = profiles.length === 0 || !['tienda', 'skins', 'avisos'].includes(activePage);
-  shopSignIn.hidden = !initialized || signedIn || !storePage;
-  submit.hidden = !signedIn || !storePage;
-  feedback.hidden = !storePage;
-  form.hidden = shopAccountField.hidden && !storePage;
-  shopAccount.disabled = shopBusy;
-  submit.disabled = shopBusy;
+  const account = viewedAccount();
+  accountButton.hidden = profiles.length === 0;
+  shopSignIn.hidden = !initialized || profiles.length > 0;
+  if (account) {
+    accountButton.querySelector('.account-avatar').textContent = [...account.alias][0]?.toUpperCase() ?? '?';
+    accountButton.querySelector('.account-button-name').textContent = account.alias;
+    accountButton.setAttribute('aria-label', `Cuenta: ${account.alias}. Cambiar de cuenta`);
+  }
 }
 
 function emptyShop(message) {
   rotation = null;
   bundleClocks = [];
   featured.hidden = true;
+  nightButton.hidden = true;
   source.hidden = true;
   offers.replaceChildren();
   empty.hidden = false;
   empty.textContent = message;
   clock.textContent = '—';
   reset.textContent = '';
+  if (activePage === 'lote') bundleView.clear(message);
 }
 
 async function viewAccount() {
   const ticket = ++viewSequence;
   const account = viewedAccount();
   setShopControls();
+  void passView.wallet(account);
   renderPageContent();
-  shopNeedsLoad = activePage !== 'tienda';
+  shopNeedsLoad = !shopPages.includes(activePage);
   if (shopNeedsLoad) return;
   showStatus('');
   if (!account) {
@@ -321,7 +475,7 @@ async function viewAccount() {
     shopBusy = false;
     setShopControls();
   }
-  if (ticket === viewSequence && activePage === 'tienda' && (!rotation || rotation.expiresAt <= Date.now())) await refreshShop();
+  if (ticket === viewSequence && (!rotation || rotation.expiresAt <= Date.now())) await refreshShop();
 }
 
 function showAccountForm(profile, proof) {
@@ -336,15 +490,24 @@ function showAccountForm(profile, proof) {
   accountFeedback.dataset.error = 'false';
 }
 
+function selectAccount(id) {
+  if (shopBusy || id === activeAccountId) return;
+  activeAccountId = id;
+  rememberAccount(id);
+  renderAccounts();
+  void viewAccount();
+}
+
 function goToShop(id) {
   if (shopBusy) return;
-  shopAccount.value = id;
+  activeAccountId = id;
   rememberAccount(id);
+  renderAccounts();
   void viewAccount();
   location.hash = 'tienda';
 }
 
-function renderAccounts(activeId = shopAccount.value) {
+function renderAccounts(activeId = activeAccountId) {
   const cards = profiles.map((profile) => {
     const card = byId('account-template').content.cloneNode(true);
     card.querySelector('h3').textContent = profile.alias;
@@ -381,17 +544,41 @@ function renderAccounts(activeId = shopAccount.value) {
   accountList.replaceChildren(...cards);
   accountsEmpty.hidden = cards.length > 0;
   accountsEmpty.textContent = 'Todavía no hay cuentas vinculadas.';
-  shopAccount.replaceChildren(
-    ...profiles.map((profile) => new Option(profile.alias, profile.id)),
-  );
-  shopAccount.value = profiles.some((profile) => profile.id === activeId) ? activeId : profiles[0]?.id ?? '';
+  activeAccountId = profiles.some((profile) => profile.id === activeId) ? activeId : profiles[0]?.id ?? '';
+  accountOptions.replaceChildren(...profiles.map((profile) => {
+    const item = document.createElement('li');
+    const option = document.createElement('button');
+    option.type = 'button';
+    option.className = 'account-option';
+    option.setAttribute('aria-current', String(profile.id === activeAccountId));
+    const avatar = document.createElement('span');
+    avatar.className = 'account-avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    avatar.textContent = [...profile.alias][0]?.toUpperCase() ?? '?';
+    const text = document.createElement('span');
+    text.className = 'account-option-text';
+    const name = document.createElement('span');
+    name.className = 'account-option-name';
+    name.textContent = profile.alias;
+    const detail = document.createElement('span');
+    detail.className = 'account-option-detail';
+    detail.textContent = profile.savedSession?.state === 'expired' ? 'Sesión caducada'
+      : profile.lastCheckedAt ? `Actualizada ${date.format(profile.lastCheckedAt)}` : 'Sin consultas todavía';
+    text.append(name, detail);
+    option.append(avatar, text);
+    option.addEventListener('click', () => {
+      accountMenu.hidePopover();
+      selectAccount(profile.id);
+    });
+    item.append(option);
+    return item;
+  }));
   savedSessionForm.setProfiles(profiles);
   setShopControls();
 }
 
-shopAccount.addEventListener('change', () => {
-  rememberAccount(shopAccount.value);
-  void viewAccount();
+accountMenu.addEventListener('toggle', (event) => {
+  accountButton.setAttribute('aria-expanded', String(event.newState === 'open'));
 });
 
 function showRiotState(message, failed = false) {
@@ -478,7 +665,7 @@ accountForm.addEventListener('submit', async (event) => {
   try {
     const saved = await send(id ? `/api/cuentas/${id}` : '/api/cuentas', id ? 'PATCH' : 'POST', body);
     profiles = id ? profiles.map((profile) => profile.id === id ? saved : profile) : [...profiles, saved];
-    renderAccounts(id ? shopAccount.value : saved.id);
+    renderAccounts(id ? activeAccountId : saved.id);
     showAccountForm();
     showRiotState(id ? `Cambios guardados para ${saved.alias}.` : `Sesión guardada para ${saved.alias}.`);
     if (!id) goToShop(saved.id);
@@ -510,7 +697,6 @@ async function refreshShop() {
     if (activePage !== 'cuentas') renderAccounts();
     if (ticket !== viewSequence) return;
     render(data);
-    submit.textContent = 'Actualizar tienda';
     showStatus(`Consultada ${date.format(data.fetchedAt)}.`);
   } catch (error) {
     if (account.savedSession?.state === 'ok') {
@@ -530,10 +716,6 @@ async function refreshShop() {
   }
 }
 
-form.addEventListener('submit', (event) => {
-  event.preventDefault();
-  void refreshShop();
-});
 
 shopBusy = true;
 navigate();
@@ -544,7 +726,7 @@ try {
     initialId = (await load('/api/sesion').catch(() => ({}))).accountId;
   }
   renderAccounts(initialId);
-  if (shopAccount.value) rememberAccount(shopAccount.value);
+  if (activeAccountId) rememberAccount(activeAccountId);
 } catch {
   accountsEmpty.textContent = 'No se pudieron leer las cuentas. Recarga la página para volver a intentarlo.';
 }
@@ -554,6 +736,6 @@ if (activePage === 'cuentas') void detectRiotSession();
 void viewAccount();
 setInterval(updateClock, 1000);
 setInterval(() => {
-  if (activePage === 'tienda' && !document.hidden && (!rotation || rotation.expiresAt <= Date.now())
+  if (shopPages.includes(activePage) && !document.hidden && (!rotation || rotation.expiresAt <= Date.now())
     && Date.now() - lastShopAttempt >= 60_000) void refreshShop();
 }, 60_000);

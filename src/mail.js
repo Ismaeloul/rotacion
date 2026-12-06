@@ -84,18 +84,43 @@ export async function openMail(path, createTransport = nodemailer.createTranspor
       if (!settings.enabled || rotation.source !== 'riot' || rotation.expiresAt <= Date.now() || pendingAlerts.has(id)) return;
       const account = accounts.get(id);
       if (!account.email || !account.favorites?.length) return;
-      const cycle = Math.round(rotation.expiresAt / 3_600_000);
       const favorites = new Set(account.favorites);
-      const sent = new Set(account.alerts?.cycle === cycle ? account.alerts.skinIds : []);
-      const matches = new Map(rotation.offers.filter(({ skinId }) => favorites.has(skinId) && !sent.has(skinId))
-        .map(({ skinId, name }) => [skinId, name ?? 'Skin favorita']));
-      if (!matches.size) return;
+      // Favorites in a list that were not announced yet in that list's cycle.
+      const pending = (offers, expiresAt, record) => {
+        const cycle = Math.round(expiresAt / 3_600_000);
+        const sent = new Set(record?.cycle === cycle ? record.skinIds : []);
+        const matches = new Map(offers.filter(({ skinId }) => favorites.has(skinId) && !sent.has(skinId))
+          .map((offer) => [offer.skinId, offer]));
+        return { cycle, matches };
+      };
+      const daily = pending(rotation.offers, rotation.expiresAt, account.alerts);
+      const market = rotation.nightMarket;
+      const night = market?.expiresAt > Date.now()
+        ? pending(market.offers, market.expiresAt, account.nightAlerts) : { matches: new Map() };
+      if (!daily.matches.size && !night.matches.size) return;
+
+      const list = (offers, line) => [...offers.values()].map(line).join('\n');
+      const price = (value) => `${new Intl.NumberFormat('es-ES', { useGrouping: 'always' }).format(value)} PV`;
+      const sections = [];
+      if (daily.matches.size) {
+        sections.push(`Estas skins favoritas están en tu tienda diaria de VALORANT:\n\n${
+          list(daily.matches, ({ name }) => `• ${name ?? 'Skin favorita'}`)}`);
+      }
+      if (night.matches.size) {
+        sections.push(`Estas skins favoritas están en tu mercado nocturno:\n\n${
+          list(night.matches, ({ name, price: full, discountedPrice, discountPercent }) => {
+            const now = discountedPrice ?? full;
+            const deal = now === null ? '' : ` · ${price(now)}${discountPercent ? ` (−${discountPercent} %)` : ''}`;
+            return `• ${name ?? 'Skin favorita'}${deal}`;
+          })}`);
+      }
+      const subject = !night.matches.size ? 'Rotación · Favoritas en tu tienda diaria'
+        : daily.matches.size ? 'Rotación · Favoritas en tu tienda y en el mercado nocturno' : 'Rotación · Favoritas en tu mercado nocturno';
       pendingAlerts.add(id);
       try {
-        const lines = [...matches.values()].map((name) => `• ${name}`);
-        await send(account.email, 'Rotación · Favoritas en tu tienda diaria',
-          `Hola, ${account.alias}. Estas skins favoritas están en tu tienda diaria de VALORANT:\n\n${lines.join('\n')}`);
-        await accounts.markAlerts(id, cycle, [...matches.keys()]);
+        await send(account.email, subject, `Hola, ${account.alias}. ${sections.join('\n\n')}`);
+        if (daily.matches.size) await accounts.markAlerts(id, daily.cycle, [...daily.matches.keys()]);
+        if (night.matches.size) await accounts.markAlerts(id, night.cycle, [...night.matches.keys()], 'nightAlerts');
       } finally {
         pendingAlerts.delete(id);
       }
